@@ -1,9 +1,15 @@
 {
-  "version": "1.9.1",
+  "version": "1.9.2",
   "date": "2026-11-28",
-  "notes": "Simpler food: no recipes or ideas, and no quick protein buttons under your daily numbers.",
-  "notes_nb": "Enklere mat: ingen oppskrifter eller ideer, og ingen raske proteinknapper under dagstallene.",
+  "notes": "My route: superfoods (light foods with lots of calories or protein, tap + to log), a gentle first step (+200 kcal), and tips for when you get full fast.",
+  "notes_nb": "Min vei: superfood (lette ting med mye kalorier eller protein, trykk + for å logge), et rolig første steg (+200 kcal), og tips for når du blir fort mett.",
   "history": [
+    {
+      "version": "1.9.1",
+      "date": "2026-11-28",
+      "notes": "Simpler food: no recipes or ideas, and no quick protein buttons under your daily numbers.",
+      "notes_nb": "Enklere mat: ingen oppskrifter eller ideer, og ingen raske proteinknapper under dagstallene."
+    },
     {
       "version": "1.9.0",
       "date": "2026-11-28",

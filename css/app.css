@@ -744,3 +744,17 @@ div.wk-row { cursor: default; }
 .route-card .grow > span { display: block; font-size: 13px; color: var(--muted); }
 .route-card .plate-mini { background: var(--accent-soft); color: var(--accent); }
 .route-card > svg { color: var(--muted); flex: none; }
+/* Superfoods (1.9.2) */
+.step-card { gap: 10px; }
+.sf-mini { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--surface); font-size: 14.5px; }
+.sf-mini b { color: var(--accent); white-space: nowrap; }
+.sf-list { display: flex; flex-direction: column; }
+.sf-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+.sf-row + .sf-row { border-top: 1px solid var(--line); }
+.sf-row.star { background: var(--accent-soft); margin: 0 -10px; padding: 12px 10px; border-radius: 16px; border-top: none; }
+.sf-row b { font-weight: 600; font-size: 15px; display: block; }
+.sf-nums { display: block; font-size: 13px; color: var(--soft); margin-top: 1px; }
+.sf-nums b { display: inline; color: var(--accent); font-weight: 700; font-size: 13px; }
+.sf-how { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.4; margin-top: 3px; }
+.sf-add { flex: none; width: 44px; height: 44px; border-radius: 50%; border: none; background: var(--accent-fill); color: var(--accent-ink); display: grid; place-items: center; cursor: pointer; }
+.sf-add:active { transform: scale(.94); }

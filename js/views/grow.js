@@ -6,6 +6,9 @@ import { icon, toast } from '../ui.js';
 import { esc, dayKey, addDays, parseKey } from '../util.js';
 import { nav } from '../nav.js';
 import { weightSheet } from './progress.js';
+import { SUPER, SUPER_CATS } from '../data/superfoods.js';
+import { foodById, foodItem, freeItem, itemKcal, itemMacros } from '../amount.js';
+import { logItems } from '../nutrition.js';
 import {
   ACT, ACT_ORDER, PACE, PACE_ORDER, grow, setGrow, plan, steps, routeNow, startRoute, stopRoute, projection, onTrack, nudge, afterProtein,
 } from '../grow.js';
@@ -13,6 +16,8 @@ import {
 const dec = (v) => String(v).replace('.', S().prefs.lang === 'nb' ? ',' : '.');
 const kgTxt = (v) => `${dec(Math.round(v * 10) / 10)} kg`;
 let editing = false;
+let supCat = 'dense';
+let lastSf = null; // { key, logId, name, until }
 
 export function enter() { editing = !plan().ready; }
 
@@ -53,6 +58,51 @@ function goalCard(p) {
     <p class="label" style="margin:2px 0 0">${tr('How fast?', 'Hvor fort?')}</p>
     <div class="opt-row">${PACE_ORDER.map((k) => `<button class="opt" aria-pressed="${g.pace === k}" data-act="pace" data-v="${k}"><b>${esc(L(PACE[k].name))}</b><span>+${dec(Math.round(PACE[k].pct * p.body.kg * 100) / 100)} kg/${tr('wk', 'uke')}</span></button>`).join('')}</div>
     <p class="tiny muted">${esc(L(PACE[g.pace].sub))}. ${tr(`In 3 months: about ${kgTxt(proj.m3.kg)}. In 6 months: about ${kgTxt(proj.m6.kg)}.`, `Om 3 måneder: ca. ${kgTxt(proj.m3.kg)}. Om 6 måneder: ca. ${kgTxt(proj.m6.kg)}.`)}</p>
+  </section>`;
+}
+
+// ---------- From where you are to the goal ----------
+function sfItems(sf) {
+  if (sf.free) return [freeItem(L(sf.name), sf.free.kcal, { m: sf.free.m, fodmap: 'check' })];
+  return sf.items.map(([id, amt, unit]) => { const f = foodById(id); return f ? foodItem(f, amt, unit) : null; }).filter(Boolean);
+}
+function sfNums(sf) {
+  const its = sfItems(sf);
+  return { kcal: Math.round(its.reduce((a, i) => a + itemKcal(i), 0)), p: Math.round(its.reduce((a, i) => a + ((itemMacros(i) || [0])[0] || 0), 0)) };
+}
+
+function stepCard(p) {
+  const r = routeNow();
+  const now = r ? r.list[0].kcal : p.now;
+  const steps = r ? r.list : null;
+  const weeks = (r ? r.list.length - 1 : Math.ceil(Math.max(0, p.target - (now || p.target)) / 200)) * 2;
+  const ex = ['pb', 'milk', 'wal'].map((id) => SUPER.find((x) => x.id === id));
+  return `<section class="card soft step-card">
+    <h2 class="h2" style="font-size:21px">${tr("You don't have to get there today", 'Du trenger ikke dit i dag')}</h2>
+    <p class="soft" style="line-height:1.55">${now ? tr(`You eat about <b>${n0(now)} kcal</b> now. ${n0(p.target)} is the goal, not tomorrow's job. Going up a little every two weeks, you get there in about <b>${weeks} weeks</b>, and that is completely fine.`, `Du spiser ca. <b>${n0(now)} kcal</b> nå. ${n0(p.target)} er målet, ikke jobben i morgen. Går du opp litt annenhver uke, er du der om ca. <b>${weeks} uker</b>, og det er helt greit.`)
+      : tr(`${n0(p.target)} is the goal, not tomorrow's job. You go up a little every two weeks.`, `${n0(p.target)} er målet, ikke jobben i morgen. Du går opp litt annenhver uke.`)}</p>
+    <p class="small" style="font-weight:700;margin:2px 0 0">${tr('Step 1 is just +200 kcal a day. That is one of these:', 'Steg 1 er bare +200 kcal om dagen. Det er én av disse:')}</p>
+    <div class="col" style="gap:6px">${ex.map((sf) => { const nn = sfNums(sf); return `<div class="sf-mini"><span class="grow">${esc(L(sf.name))}</span><b class="num">${nn.kcal} kcal</b></div>`; }).join('')}</div>
+    <p class="tiny muted">${tr('More light, energy-packed foods below.', 'Flere lette, energirike ting under.')}</p>
+  </section>`;
+}
+
+function superCard() {
+  const list = SUPER.filter((x) => x.cat === supCat);
+  const undo = lastSf && lastSf.until > Date.now();
+  return `<section class="card" id="superfoods">
+    <h2 class="h3">${tr('Superfoods: a lot from a little', 'Superfood: mye fra lite')}</h2>
+    <p class="small soft" style="line-height:1.5">${tr('Small, light and low FODMAP at these portions. Tap + to log it as eaten.', 'Små, lette og lav-FODMAP i disse mengdene. Trykk + for å logge det som spist.')}</p>
+    <div class="seg">${SUPER_CATS.map(([k, n]) => `<button aria-pressed="${supCat === k}" data-act="sfCat" data-v="${k}">${esc(L(n))}</button>`).join('')}</div>
+    <div class="sf-list">${list.map((sf) => {
+      const nn = sfNums(sf);
+      return `<div class="sf-row ${sf.star ? 'star' : ''}">
+        <div class="grow" style="min-width:0"><b>${sf.star ? `${icon('sparkle', 14, 'style="vertical-align:-2px;color:var(--accent)"')} ` : ''}${esc(L(sf.name))}</b>
+          <span class="sf-nums"><b class="num">${nn.kcal} kcal</b>${nn.p >= 3 ? ` · ${nn.p} g protein` : ''}${sf.check ? ` · <span style="color:var(--amber)">${tr('check', 'sjekk')}</span>` : ''}</span>
+          <span class="sf-how">${esc(L(sf.how))}</span></div>
+        <button class="sf-add" data-act="sfAdd" data-id="${sf.id}" aria-label="${tr('Log', 'Logg')} ${esc(L(sf.name))}">${icon('plus', 20)}</button></div>`;
+    }).join('')}</div>
+    ${undo ? `<button class="link-btn small" data-act="sfUndo" style="align-self:flex-start">${tr(`Undo "${lastSf.name}"`, `Angre «${lastSf.name}»`)}</button>` : ''}
   </section>`;
 }
 
@@ -145,15 +195,19 @@ function proteinCard(p) {
 
 function tipsCard() {
   const T = [
-    ['clock', tr('Eat often, a little at a time: 5–6 small meals beat 3 big ones when you get full fast.', 'Spis ofte, litt av gangen: 5–6 små måltider er bedre enn 3 store når du blir fort mett.')],
-    ['leaf', tr('Drink some of it: a shake with lactose-free milk, banana and peanut butter is easy calories.', 'Drikk noe av det: en shake med laktosefri melk, banan og peanøttsmør er lette kalorier.')],
-    ['plus', tr('Add without eating more: a spoon of oil on rice or pasta, cheese on bread, peanut butter on toast.', 'Legg til uten å spise mer: en skje olje på ris eller pasta, ost på brødskiva, peanøttsmør på toast.')],
+    ['clock', tr('Eat a little every 2–3 hours. Six small times beat three big meals when you get full fast. A reminder on your phone helps.', 'Spis litt hver 2.–3. time. Seks små ganger er bedre enn tre store måltider når du blir fort mett. En påminnelse på telefonen hjelper.')],
+    ['leaf', tr('Drink some of your calories. Milk, shakes and nutrition drinks often go down easier than food.', 'Drikk noen av kaloriene. Melk, shakes og næringsdrikk går ofte lettere ned enn mat.')],
+    ['plus', tr('Make what you already eat richer: oil on rice, butter on potatoes, cheese on bread, peanut butter on toast.', 'Gjør det du allerede spiser rikere: olje på ris, smør på poteter, ost på brødskiva, peanøttsmør på toast.')],
+    ['info', tr('Don\'t drink a lot of water right before or with food. It fills the stomach. Drink between meals instead.', 'Ikke drikk mye vann rett før eller til maten. Det fyller magen. Drikk heller mellom måltidene.')],
+    ['heart', tr('Big portions of fibre and salad fill you up fast. It is okay to choose white rice and pasta and smaller salads for now.', 'Store porsjoner fiber og salat fyller fort. Det er helt greit å velge hvit ris og pasta og mindre salat i denne perioden.')],
+    ['sun', tr('Feeling queasy? Cold food often goes down easier than warm. Sit up for a while after eating.', 'Kvalm? Kald mat går ofte lettere ned enn varm. Sitt oppreist en stund etter maten.')],
     ['bed', tr('Sleep is when muscle is built. 7–9 hours if you can.', 'Søvn er når musklene bygges. 7–9 timer om du kan.')],
   ];
   return `<section class="card tight"><h2 class="h3">${tr('When you get full fast', 'Når du blir fort mett')}</h2>
     ${T.map(([ic, t]) => `<div class="tip-row">${icon(ic, 18)}<span class="small">${esc(t)}</span></div>`).join('')}
-    <p class="tiny muted" style="line-height:1.5">${tr('All numbers here are estimates; bodies differ by 10–15 %. Your weigh-ins show what really happens, and the route adjusts. With a sensitive stomach and being underweight, it is smart to show this plan to your GP or a dietitian.', 'Alle tall her er anslag; kropper er forskjellige med 10–15 %. Veiingene dine viser hva som faktisk skjer, og ruten justeres. Med sensitiv mage og undervekt er det lurt å vise denne planen til fastlegen eller en ernæringsfysiolog.')}</p>
-    <p class="tiny muted">${tr('Based on: Mifflin–St Jeor (energy), Iraki et al. 2019 (pace), Morton et al. 2018 and ISSN 2017 (protein), Macnaughton et al. 2016 (after whole-body training).', 'Bygger på: Mifflin–St Jeor (energi), Iraki m.fl. 2019 (tempo), Morton m.fl. 2018 og ISSN 2017 (protein), Macnaughton m.fl. 2016 (etter helkroppstrening).')}</p>
+    <div class="note amber" style="margin-top:4px">${icon('heart', 18)}<span class="small" style="line-height:1.5">${tr('Years of nausea and only managing small amounts is something your GP should help with, not something you have to push through alone. Ask for a referral to a clinical dietitian (klinisk ernæringsfysiolog). They can also look at nutrition drinks and why your stomach reacts.', 'Flere år med kvalme og å bare klare små mengder er noe fastlegen bør hjelpe deg med, ikke noe du må presse deg gjennom alene. Be om henvisning til klinisk ernæringsfysiolog. De kan også se på næringsdrikker og hvorfor magen reagerer.')}</span></div>
+    <p class="tiny muted" style="line-height:1.5">${tr('All numbers here are estimates; bodies differ by 10–15 %. Your weigh-ins show what really happens, and the route adjusts.', 'Alle tall her er anslag; kropper er forskjellige med 10–15 %. Veiingene dine viser hva som faktisk skjer, og ruten justeres.')}</p>
+    <p class="tiny muted">${tr('Based on: Mifflin–St Jeor (energy), Iraki et al. 2019 (pace), Morton et al. 2018 and ISSN 2017 (protein), Macnaughton et al. 2016 (after whole-body training), Monash University (FODMAP portions).', 'Bygger på: Mifflin–St Jeor (energi), Iraki m.fl. 2019 (tempo), Morton m.fl. 2018 og ISSN 2017 (protein), Macnaughton m.fl. 2016 (etter helkroppstrening), Monash University (FODMAP-mengder).')}</p>
   </section>`;
 }
 
@@ -163,7 +217,7 @@ export function render() {
     <header class="head"><button class="icon-btn surface" data-act="back" aria-label="${tr('Back', 'Tilbake')}">${icon('chevL', 20)}</button>
       <div class="titles grow"><p class="eyebrow">${tr('Your route to bigger muscles', 'Veien din til større muskler')}</p><h1 class="h1" style="font-size:28px">${tr('My route', 'Min vei')}</h1></div></header>
     ${aboutCard(p)}
-    ${p.ready ? `${goalCard(p)}${routeCard(p)}${expectCard(p)}${proteinCard(p)}${tipsCard()}` : ''}
+    ${p.ready ? `${goalCard(p)}${stepCard(p)}${superCard()}${tipsCard()}${routeCard(p)}${expectCard(p)}${proteinCard(p)}` : superCard()}
   </div>`;
 }
 
@@ -187,6 +241,26 @@ export const actions = {
   stop: () => { stopRoute(); toast(tr('Route stopped. Your goals stay until you change them in Settings.', 'Ruten er stoppet. Målene blir stående til du endrer dem i Innstillinger.'), 2800); nav.rerender(); },
   nudge: (el) => { nudge(Number(el.dataset.v)); routeSync(); toast(tr('Goal adjusted.', 'Målet er justert.')); nav.rerender(); },
   weigh: () => weightSheet(),
+  sfCat: (el) => { supCat = el.dataset.v; nav.rerender(); },
+  sfAdd: (el) => {
+    const sf = SUPER.find((x) => x.id === el.dataset.id);
+    if (!sf) return;
+    const items = sfItems(sf);
+    const log = logItems(dayKey(), items, { title: L(sf.name), source: 'super' });
+    lastSf = { key: dayKey(), logId: log?.id, name: L(sf.name), until: Date.now() + 8000 };
+    const nn = sfNums(sf);
+    toast(tr(`+${nn.kcal} kcal. Every bit counts.`, `+${nn.kcal} kcal. Alt teller.`), 1800);
+    nav.rerender();
+    setTimeout(() => { if (lastSf && lastSf.until <= Date.now() && location.hash.startsWith('#/grow')) nav.rerender(); }, 8200);
+  },
+  sfUndo: () => {
+    if (!lastSf) return;
+    const { key, logId } = lastSf;
+    mutate((s) => { const d = s.days[key]; if (d) d.logs = d.logs.filter((l) => l.id !== logId); });
+    lastSf = null;
+    toast(tr('Undone.', 'Angret.'), 1200);
+    nav.rerender();
+  },
 };
 
 function routeSync() {

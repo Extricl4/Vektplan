@@ -86,6 +86,10 @@ Every tab screen must end with `${tabbar('<tab>')}` after its `.screen`.
   with his real weigh-ins and the healthy-BMI line, a muscle range (0.5–1 % of body weight a month), "on track?" nudges, and
   after-workout protein 20/30/40 g by muscle groups and length (`afterProtein`, ISSN 2017, Macnaughton 2016). He asked for
   these numbers himself; keep the GP/dietitian line and the "estimates" wording. State lives in `grow` in the store.
+  1.9.2: he can only eat ~1500 kcal and felt overwhelmed by the target, so Min vei now opens with "You don't have to get there
+  today" (step 1 = +200 kcal, weeks to goal) and a Superfoods card (`js/data/superfoods.js`: light, energy/protein-dense,
+  low-FODMAP portions, grouped Light calories / Drink it / Protein, each with + to log and an undo; the calorie shake ≈650 kcal;
+  a nutrition drink marked "check"). Tips for early fullness and a kind GP/clinical-dietitian note. Add foods there, not on Today.
 - 1.8 "super easy + motivation + protein" (he said a hard app must never be why he stops training):
   Today has today's training in one card with a Start button and this week's dots (`trainToday`), a "weeks in a row" tile
   (`weekStreak`: weeks with 2+ training days; `weekProgress` for this week), and protein front and centre in the eating card
