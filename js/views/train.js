@@ -14,10 +14,9 @@ import { healthDay, fmtSleep } from '../health.js';
 import {
   programReady, training, workoutDef, activityName, exName, saveWorkout, kgFmt, currentPlace, setTodayPlace,
   planWorkoutsOn, ownWorkoutsOn, ownIcon, buildProgram, applyProgram, niceName, goalText, nextTraining, weekProgress, weekStreak,
-  QUICK, QUICK_ORDER,
+  QUICK, QUICK_ORDER, pickedMuscles, setPicked, LEVELS,
 } from '../training.js';
-import { plan as growPlan, routeNow, afterProtein } from '../grow.js';
-import { quickChips, proteinActions } from './proteinquick.js';
+import { plan as growPlan, routeNow } from '../grow.js';
 
 export { activityName, saveWorkout, niceName, goalText };
 
@@ -38,15 +37,10 @@ function todayCard() {
 
   if (done.length || own.length) {
     const all = [...done.map((w) => niceName(activityName(w.wid, w.name))), ...own.map((w) => w.name)];
-    const groups = new Set([...done.flatMap((w) => workoutDef(w.wid)?.groups || []), ...own.flatMap((w) => w.muscles || [])]);
-    const minutes = [...done, ...own].reduce((a, w) => a + (w.minutes || 0), 0);
-    const pr = afterProtein({ groups: groups.size || 3, minutes, hard: own.some((w) => w.effort === 'hard') });
     return `<section class="card hero-train done">
       <div class="row" style="gap:14px"><span class="big-check" aria-hidden="true">${icon('check', 28, 'stroke-width="3"')}</span>
         <div><p class="eyebrow" style="margin:0">${tr('Today', 'I dag')}</p><h2 class="h1" style="font-size:26px">${tr('Done. Well done!', 'Ferdig. Bra jobba!')}</h2>
         <p class="small soft">${esc(all.join(', '))}</p></div></div>
-      <div class="pnow"><b>${tr(`Eat about ${pr.g} g protein in the next few hours`, `Spis ca. ${pr.g} g protein de neste timene`)}</b>
-        <span class="tiny muted">${tr('Because', 'Fordi')}: ${esc(pr.why.join(', '))}. ${tr('One tap:', 'Ett trykk:')}</span>${quickChips()}</div>
     </section>`;
   }
 
@@ -83,20 +77,59 @@ function todayCard() {
   </section>`;
 }
 
-// ---------- Flexible: something else today ----------
+// ---------- Flexible: pick a muscle group (or several) and train it today ----------
+const MUSCLE_IC = { 'q-short': 'clock' };
 function flexCard() {
   const key = dayKey();
   const rest = plannedActivity(key) === 'rest' || !workoutDef(plannedActivity(key));
   const tiles = [
-    ...QUICK_ORDER.map((id) => ({ href: `#/workout/${id}`, ic: QUICK[id].icon, name: L(QUICK[id].name) })),
-    { href: '#/workout/walk', ic: 'walk', name: tr('Walk', 'Gåtur') },
-    { href: '#/workout/stretch', ic: 'stretch', name: tr('Stretch', 'Tøying') },
+    { id: 'q-pick', ic: 'sliders', name: tr('Pick muscles', 'Velg muskler') },
+    ...QUICK_ORDER.map((id) => ({ id, ic: MUSCLE_IC[id] || 'dumbbell', name: L(QUICK[id].name) })),
+    { id: 'stretch', ic: 'stretch', name: tr('Stretch', 'Tøying') },
   ];
   return `<section class="card tight">
     <h2 class="h3">${rest ? tr('Feel like training anyway?', 'Lyst til å trene likevel?') : tr('Rather do something else today?', 'Heller gjøre noe annet i dag?')}</h2>
-    <div class="flex-grid">${tiles.map((t) => `<a class="flex-tile" href="${t.href}">${icon(t.ic, 22)}<span>${esc(t.name)}</span></a>`).join('')}</div>
+    <p class="small muted" style="margin-top:-4px">${tr('Pick what you want to train. You see what to do and how much before you start.', 'Velg hva du vil trene. Du ser hva du skal gjøre og hvor mye før du starter.')}</p>
+    <div class="flex-grid">${tiles.map((t) => `<button class="flex-tile ${t.id === 'q-pick' ? 'pick' : ''}" data-act="quick" data-id="${t.id}">${icon(t.ic, 22)}<span>${esc(t.name)}</span></button>`).join('')}</div>
     <a class="own-btn" href="#/trainlog">${icon('plus', 20)}<span class="grow"><b>${tr('Did something on your own?', 'Trent noe på egen hånd?')}</b><span>${tr('Log it: arms for 25 min, a run, football…', 'Logg det: armer i 25 min, løping, fotball…')}</span></span>${icon('chevR', 18)}</a>
   </section>`;
+}
+
+// What a quick session is, what to do and how much, then Start. "Pick yourself" lets him tick the muscles first.
+function quickSheet(id) {
+  const draw = () => {
+    const def = workoutDef(id);
+    const rest = (LEVELS[training().level] || LEVELS.gentle).rest;
+    const picking = id === 'q-pick';
+    const chosen = pickedMuscles();
+    return `${picking ? `<p class="small soft">${tr('Tick the muscles you want today. The session is built from them.', 'Kryss av musklene du vil ha i dag. Økta bygges av dem.')}</p>
+        <div class="chips">${FOCUS_ORDER.map((f) => `<button class="chip solid" aria-pressed="${chosen.includes(f)}" data-act="pm" data-v="${f}">${chosen.includes(f) ? icon('check', 13) + ' ' : ''}${esc(L(FOCUS[f].name))}</button>`).join('')}</div>`
+      : QUICK[id]?.about ? `<p class="small soft" style="line-height:1.5">${esc(L(QUICK[id].about))}</p>` : ''}
+      ${def ? `<p class="small muted">${def.ex.length} ${tr('exercises', 'øvelser')} · ${tr('about', 'ca.')} ${def.minutes} min${def.sub ? ` · ${esc(def.sub)}` : ''}</p>
+      ${def.ex.length ? `<ol class="q-list">${def.ex.map((e) => `<li><button class="q-ex" data-act="how" data-id="${esc(e.id)}">
+          <span class="grow" style="min-width:0"><b>${esc(exName(e.id))}</b><span>${goalText(e)}</span></span><span class="q" aria-label="${tr('How to do it', 'Slik gjør du')}">?</span></button></li>`).join('')}</ol>
+        <p class="small soft" style="line-height:1.5">${tr(`A round = do it that many times in a row, then rest about ${rest} seconds. Stop each round with 1–3 more left in you. When the top number feels easy, take a bit more weight.`, `En runde = gjør den så mange ganger på rad, så pause ca. ${rest} sekunder. Stopp hver runde når du har 1–3 igjen i deg. Når det høyeste tallet føles lett, ta litt mer vekt.`)}</p>
+        <p class="tiny muted">${tr('Tap an exercise to see how to do it.', 'Trykk på en øvelse for å se hvordan du gjør den.')}</p>
+        <p class="small">${icon('dumbbell', 14, 'style="vertical-align:-2px"')} <b>${tr('You need', 'Du trenger')}:</b> ${esc(needsLine(def.ex.map((e) => e.id)))}</p>` : `<p class="small soft">${esc(def.sub || '')}</p>`}
+      <button class="btn primary big-start" data-act="go" ${def.ex.length || def.kind !== 'strength' ? '' : 'disabled'}>${icon('play', 20)} ${tr('Start', 'Start')}</button>` : ''}`;
+  };
+  const title = id === 'q-pick' ? tr('Pick your muscles', 'Velg muskler') : id === 'stretch' ? tr('Stretch', 'Tøying') : L(QUICK[id]?.name || { en: '', nb: '' });
+  openSheet({
+    title: esc(title),
+    html: draw(),
+    actions: {
+      how: (el) => howToSheet(el.dataset.id),
+      pm: (el, e, sheet) => {
+        const f = el.dataset.v;
+        const cur = pickedMuscles();
+        const next = cur.includes(f) ? cur.filter((x) => x !== f) : [...cur, f];
+        if (!next.length) { toast(tr('Pick at least one.', 'Velg minst én.')); return; }
+        setPicked(FOCUS_ORDER.filter((x) => next.includes(x)));
+        sheet.querySelector('.col').innerHTML = draw();
+      },
+      go: () => { closeSheet(true); nav.go(`workout/${id}`); },
+    },
+  });
 }
 
 // ---------- The week as seven dots ----------
@@ -306,8 +339,8 @@ function daySheet(k) {
 }
 
 export const actions = {
-  ...proteinActions,
   more: () => moreSheet(),
+  quick: (el) => quickSheet(el.dataset.id),
   dayView: (el) => daySheet(el.dataset.k),
   useRec: () => {
     applyProgram(RECOMMENDED());

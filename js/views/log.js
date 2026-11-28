@@ -1,6 +1,6 @@
 // Log a meal: add each ingredient and how much (grams, slices, glasses…), then log it all together.
 // Or type it ("150 g beef, 50 g rice") or snap a photo. Nothing is saved as a template: you type what you ate.
-import { S, peekDay } from '../store.js';
+import { S } from '../store.js';
 import { logItems } from '../nutrition.js';
 import { BOOSTS } from '../data/amounts.js';
 import { SOURCE } from '../data/foodbase.js';
@@ -12,7 +12,7 @@ import { esc, dayKey, addDays, norm, readFileAsDataURL, shrinkImage, parseKey, n
 import { nav } from '../nav.js';
 import {
   foodById, foodItem, freeItem, restoreItem, itemKcal, itemFodmap, itemMacros, macroLine, unitName, amountText,
-  newFoodSheet, searchFoods, foodsIn, stepAmount, snap,
+  newFoodSheet, searchFoods, stepAmount, snap,
 } from '../amount.js';
 import { macroBar } from './charts.js';
 
@@ -30,12 +30,6 @@ export function enter(ctx) {
   if (p === 'type') st.mode = 'type';
 }
 
-const CATS = [
-  ['meat', () => tr('Meat & chicken', 'Kjøtt og kylling')], ['fish', () => tr('Fish', 'Fisk')], ['egg', () => tr('Eggs', 'Egg')],
-  ['dairy', () => tr('Dairy', 'Meieri')], ['grain', () => tr('Rice, pasta, bread, potatoes', 'Ris, pasta, brød, poteter')], ['veg', () => tr('Vegetables', 'Grønnsaker')],
-  ['fruit', () => tr('Fruit & berries', 'Frukt og bær')], ['nuts', () => tr('Nuts, seeds, beans', 'Nøtter, frø, bønner')], ['fat', () => tr('Oils, sauces, spreads', 'Olje, saus, pålegg')],
-  ['sweet', () => tr('Sweet & snacks', 'Søtt og snacks')], ['drink', () => tr('Drinks', 'Drikke')], ['dish', () => tr('Ready dishes', 'Ferdigretter')],
-];
 
 const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 function whenTs() {
@@ -99,22 +93,6 @@ function slotLabel() {
   return st.time == null && today ? tr('Now', 'Nå') : `${day}${hhmm(st.time ?? nowMinutes())}`;
 }
 
-// Single foods you logged lately (not whole meals), for quick re-adding.
-function recentFoods(max = 12) {
-  const out = [];
-  const seen = new Set();
-  for (let i = 0; i < 30 && out.length < max; i++) {
-    for (const l of peekDay(addDays(dayKey(), -i)).logs.slice().reverse()) {
-      for (const it of l.items || []) {
-        if (!it.fid || seen.has(it.fid) || !foodById(it.fid)) continue;
-        seen.add(it.fid);
-        out.push(foodById(it.fid));
-        if (out.length >= max) break;
-      }
-    }
-  }
-  return out;
-}
 
 const shortName = (f) => L(f.n).replace(/\s*\(.*\)$/, '');
 const cartMac = () => {
@@ -144,14 +122,7 @@ function foodRow(f) {
 
 function results() {
   const q = norm(st.q.trim());
-  if (!q) {
-    const rec = recentFoods();
-    return `${rec.length ? `<p class="label">${tr('Used lately', 'Brukt nylig')}</p><div class="chips">${rec.map((f) => `<button class="chip" data-act="add" data-id="${esc(f.id)}">${icon('plus', 13)} ${esc(shortName(f))}</button>`).join('')}</div>` : ''}
-      <p class="label">${tr('Browse', 'Bla gjennom')}</p>
-      <div class="chips">${CATS.map(([k, l]) => `<button class="chip solid" aria-pressed="${st.cat === k}" data-act="cat" data-v="${k}">${esc(l())}</button>`).join('')}</div>
-      ${st.cat ? `<div class="list">${foodsIn(st.cat).map(foodRow).join('')}</div>` : ''}
-      <p class="tiny muted" style="margin-top:4px">${esc(L(SOURCE))}</p>`;
-  }
+  if (!q) return `<p class="tiny muted" style="margin-top:2px">${esc(L(SOURCE))}</p>`;
   const foods = searchFoods(st.q, 16);
   return `${foods.length ? `<div class="list">${foods.map(foodRow).join('')}</div>` : ''}
     <button class="item" data-act="newFood" style="border:1px dashed var(--line);border-radius:16px;margin-top:6px">${icon('plus', 18)}<span class="grow">${tr('Not here? Add', 'Finner du det ikke? Legg til')} <b>«${esc(st.q.trim())}»</b></span></button>`;
@@ -233,8 +204,7 @@ function mealCard() {
       <div class="row wrap" style="gap:6px">${st.unmatched.map((u, i) => `<button class="btn tiny secondary" data-act="newFoodFor" data-i="${i}">${tr('Add', 'Legg til')} «${esc(u)}»</button>`).join('')}</div></div></div>` : ''}
     ${has && !calm ? `<div class="meal-total" id="meal-total">${totalHTML(total, mac)}</div>` : ''}
     ${whenBox()}
-    ${has ? `<input id="meal-name" class="input" type="text" maxlength="60" autocomplete="off" data-input="name" value="${esc(st.name)}" placeholder="${tr('Name it (optional), e.g. Beef and rice', 'Gi det et navn (valgfritt), f.eks. Biff og ris')}">
-      <button class="btn primary" data-act="save" style="min-height:56px;font-size:16px">${icon('check', 18)} ${tr('Log this meal', 'Logg måltidet')}</button>` : ''}
+    ${has ? `<button class="btn primary" data-act="save" style="min-height:56px;font-size:16px">${icon('check', 18)} ${tr('Log this meal', 'Logg måltidet')}</button>` : ''}
     ${has ? boostsHTML() : ''}
   </section>`;
 }
@@ -264,8 +234,6 @@ export function render() {
     ${st.mode === 'photo' ? photoCard() : st.mode === 'type' ? typeCard() : ''}
     <div class="search">${icon('search', 18)}<label class="sr-only" for="log-q">${tr('Search', 'Søk')}</label>
       <input id="log-q" class="input" type="search" autocomplete="off" placeholder="${st.cart.length ? tr('Add more: rice, egg, milk…', 'Legg til mer: ris, egg, melk…') : tr('Search: beef, rice, egg, milk…', 'Søk: biff, ris, egg, melk…')}" value="${esc(st.q)}" data-input="q"></div>
-    ${st.mode ? '' : `<div class="row" style="gap:8px"><button class="btn small secondary" data-act="mode" data-mode="type" style="flex:1">${icon('pencil', 16)} ${tr('Type it all', 'Skriv alt')}</button>
-      <button class="btn small secondary" data-act="mode" data-mode="photo" style="flex:1">${icon('camera', 16)} ${tr('Photo', 'Bilde')}</button></div>`}
     <div id="log-results" class="col" style="gap:8px">${results()}</div>
   </div>`;
 }
@@ -440,7 +408,6 @@ export const actions = {
     refreshWhen();
   },
   q: (el) => { st.q = el.value; refreshResults(); },
-  cat: (el) => { st.cat = st.cat === el.dataset.v ? null : el.dataset.v; refreshResults(); },
   add: (el) => { const f = foodById(el.dataset.id); if (f) addItem(foodItem(f)); },
   newFood: () => newFoodSheet(st.q.trim(), (food) => addItem(foodItem(food))),
   newFoodFor: (el) => {

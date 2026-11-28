@@ -4,7 +4,6 @@ import { S } from '../store.js';
 import { tr } from '../i18n.js';
 import { icon, openSheet, closeSheet, plate } from '../ui.js';
 import { exName, kgFmt, weekProgress, weekStreak } from '../training.js';
-import { quickChips, proteinActions } from './proteinquick.js';
 import { esc } from '../util.js';
 import { nav } from '../nav.js';
 import { cheer } from '../meals.js';
@@ -25,16 +24,12 @@ export function refuelSheet(summary) {
         <div class="wstat"><span class="tiny muted">${tr('This week', 'Denne uka')}</span><span class="v num">${wp.done}${wp.target ? `/${wp.target}` : ''}</span></div></div>
       ${ws.weeks >= 1 ? `<div class="note">${icon('flame', 18)}<span><b>${ws.weeks} ${ws.weeks === 1 ? tr('week', 'uke') : tr('weeks in a row', 'uker på rad')}</b> ${ws.weeks === 1 ? tr('with training. That is how habits start.', 'med trening. Sånn starter vaner.') : tr('with training. Keep showing up like this.', 'med trening. Fortsett å møte opp sånn.')}</span></div>` : ''}
       ${summary.bests?.length ? `<div class="note">${icon('sparkle', 18)}<div class="grow col" style="gap:4px"><b>${tr('New best', 'Ny rekord')}</b>${summary.bests.map((b) => `<span class="small">${esc(exName(b.exId))}: ${kgFmt(b.kg)} (${tr('was', 'var')} ${kgFmt(b.prev)})</span>`).join('')}</div></div>` : ''}
-      <p class="soft small" style="line-height:1.5">${tr('Your muscles grow from what you eat in the next few hours. Something small with protein is perfect, whenever you feel ready. One tap logs it:', 'Musklene vokser av det du spiser de neste timene. Noe lite med protein er perfekt, når du føler deg klar. Ett trykk logger det:')}</p>
-      ${quickChips()}
       <div class="btns"><button class="btn secondary" data-act="fuel">${icon('book', 18)} ${tr('Food for training', 'Mat og trening')}</button><button class="btn primary" data-act="close">${tr('Close', 'Lukk')}</button></div>`;
   };
   openSheet({
     title: tr(`Well done${name}!`, `Bra jobba${name}!`),
     html: draw(),
     actions: {
-      pq: (el, e, sheet) => { proteinActions.pq(el); sheet.querySelector('.col').innerHTML = draw(); },
-      pqUndo: (el, e, sheet) => { proteinActions.pqUndo(el); sheet.querySelector('.col').innerHTML = draw(); },
       close: () => closeSheet(),
       fuel: () => { closeSheet(true); nav.go('fuel'); },
     },

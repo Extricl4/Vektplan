@@ -1,9 +1,15 @@
 {
-  "version": "1.9.2",
+  "version": "1.9.3",
   "date": "2026-11-28",
-  "notes": "My route: superfoods (light foods with lots of calories or protein, tap + to log), a gentle first step (+200 kcal), and tips for when you get full fast.",
-  "notes_nb": "Min vei: superfood (lette ting med mye kalorier eller protein, trykk + for å logge), et rolig første steg (+200 kcal), og tips for når du blir fort mett.",
+  "notes": "Train: pick the muscles you want (chest, back, shoulders, biceps, triceps, core, legs, glutes, or several at once) and see the exercises, how much to do and how before you start. Walk tile and the protein-after block are gone. Food log: only the search bar.",
+  "notes_nb": "Trening: velg musklene du vil trene (bryst, rygg, skuldre, biceps, triceps, kjerne, bein, sete, eller flere samtidig) og se øvelsene, hvor mye du skal gjøre og hvordan før du starter. Gåtur-flisen og protein-etterpå-boksen er borte. Matlogg: bare søkefeltet.",
   "history": [
+    {
+      "version": "1.9.2",
+      "date": "2026-11-28",
+      "notes": "My route: superfoods (light foods with lots of calories or protein, tap + to log), a gentle first step (+200 kcal), and tips for when you get full fast.",
+      "notes_nb": "Min vei: superfood (lette ting med mye kalorier eller protein, trykk + for å logge), et rolig første steg (+200 kcal), og tips for når du blir fort mett."
+    },
     {
       "version": "1.9.1",
       "date": "2026-11-28",

@@ -346,25 +346,47 @@ function estimateMinutes(ex) {
 // One shape for every kind of session: your own, the built-in ones, walks.
 // Quick sessions for "do something else today" (flexible days). Built from slots, so they fit his place and equipment.
 export const QUICK = {
-  'q-full': { name: N('Full body', 'Hele kroppen'), icon: 'dumbbell', slots: ['squat', 'push', 'row', 'hinge', 'core'] },
-  'q-arms': { name: N('Arms', 'Armer'), icon: 'dumbbell', slots: ['biceps', 'triceps', 'biceps2', 'triceps2'] },
-  'q-upper': { name: N('Upper body', 'Overkropp'), icon: 'dumbbell', slots: ['push', 'row', 'side', 'biceps', 'triceps'] },
-  'q-legs': { name: N('Legs and glutes', 'Bein og sete'), icon: 'dumbbell', slots: ['squat', 'glute', 'lunge', 'hinge'] },
-  'q-core': { name: N('Core', 'Mage og kjerne'), icon: 'dumbbell', slots: ['core', 'core2', 'core3'] },
-  'q-short': { name: N('Short session', 'Kort økt'), icon: 'clock', slots: ['squat', 'push', 'row'], sets: 1 },
+  'q-full': { name: N('Full body', 'Hele kroppen'), icon: 'dumbbell', slots: ['squat', 'push', 'row', 'hinge', 'core'], about: N('A bit of everything. The best all-round choice.', 'Litt av alt. Det beste valget når du er usikker.') },
+  'q-upper': { name: N('Upper body', 'Overkropp'), icon: 'dumbbell', slots: ['push', 'row', 'side', 'biceps', 'triceps'], about: N('Chest, back, shoulders and arms.', 'Bryst, rygg, skuldre og armer.') },
+  'q-chest': { name: N('Chest', 'Bryst'), icon: 'dumbbell', slots: ['push', 'push2', 'fly'], bonus: 1, about: N('Pushing movements. Triceps and shoulders help.', 'Skyvebevegelser. Triceps og skuldre hjelper til.') },
+  'q-back': { name: N('Back', 'Rygg'), icon: 'dumbbell', slots: ['row', 'pulldown', 'rear'], bonus: 1, about: N('Pulling movements. Good for posture, and the biceps help.', 'Trekkbevegelser. Bra for holdningen, og biceps hjelper til.') },
+  'q-shoulders': { name: N('Shoulders', 'Skuldre'), icon: 'dumbbell', slots: ['side', 'press', 'rear'], bonus: 1, about: N('Front, side and back of the shoulder for a wider look.', 'Forside, side og bakside av skulderen for bredere skuldre.') },
+  'q-arms': { name: N('Arms', 'Armer'), icon: 'dumbbell', slots: ['biceps', 'triceps', 'biceps2', 'triceps2'], about: N('Biceps and triceps, every other exercise.', 'Biceps og triceps, annenhver øvelse.') },
+  'q-biceps': { name: N('Biceps', 'Biceps'), icon: 'dumbbell', slots: ['biceps', 'biceps2', 'row'], bonus: 1, about: N('Curls, plus a row that also works the biceps.', 'Curls, pluss roing som også tar biceps.') },
+  'q-triceps': { name: N('Triceps', 'Triceps'), icon: 'dumbbell', slots: ['triceps', 'triceps2', 'push'], bonus: 1, about: N('The back of the arm is most of the arm\'s size.', 'Baksiden av armen er mesteparten av armens størrelse.') },
+  'q-core': { name: N('Core', 'Mage og kjerne'), icon: 'dumbbell', slots: ['core', 'core2', 'core3'], bonus: 1, about: N('Calm holds, nothing that presses on the stomach.', 'Rolige hold, ingenting som presser på magen.') },
+  'q-legs': { name: N('Legs', 'Bein'), icon: 'dumbbell', slots: ['squat', 'lunge', 'legcurl', 'calves'], about: N('Thighs and calves. The biggest muscles you have.', 'Lår og legger. De største musklene du har.') },
+  'q-glutes': { name: N('Glutes', 'Sete'), icon: 'dumbbell', slots: ['glute', 'hinge', 'lunge'], bonus: 1, about: N('Bridges and hip movements.', 'Seteløft og hoftebevegelser.') },
+  'q-short': { name: N('Short session', 'Kort økt'), icon: 'clock', slots: ['squat', 'push', 'row'], sets: 1, about: N('Three exercises, one round each. For low-energy days.', 'Tre øvelser, én runde hver. For dager med lite energi.') },
 };
-export const QUICK_ORDER = ['q-full', 'q-arms', 'q-upper', 'q-legs', 'q-core', 'q-short'];
+export const QUICK_ORDER = ['q-full', 'q-upper', 'q-chest', 'q-back', 'q-shoulders', 'q-arms', 'q-biceps', 'q-triceps', 'q-core', 'q-legs', 'q-glutes', 'q-short'];
+
+// "Pick it yourself": the muscles he ticks become today's session (q-pick).
+export const pickedMuscles = () => (Array.isArray(training().quickPick) && training().quickPick.length ? training().quickPick : ['biceps', 'core']);
+export function setPicked(list) { mutate((s) => { s.training.quickPick = list; }); }
+function pickSlots(muscles) {
+  const per = muscles.length === 1 ? 3 : muscles.length === 2 ? 2 : 1;
+  const out = [];
+  for (const m of muscles) for (const slot of (FOCUS[m]?.day || []).slice(0, per)) if (!out.includes(slot)) out.push(slot);
+  return out.slice(0, 7);
+}
+
+function quickDef(id, slots, { name, sets, bonus = 0 }, place) {
+  const t = training();
+  const lvl = LEVELS[t.level] || LEVELS.gentle;
+  const range = REPS[t.program?.reps] || REPS.grow;
+  const items = slots.filter((x) => SLOTS[x]).map((slot) => ({ id: slotIds(slot)[0], slot, sets: sets || lvl.sets + bonus, reps: range.hi, lo: range.lo, hi: range.hi }));
+  const ex = resolveList(items, place).map((e) => (LIB[e.id]?.mode === 'time' ? { ...e, reps: LIB[e.id].def } : e));
+  const groups = [...new Set(slots.flatMap((x) => SLOTS[x]?.g || []))];
+  return { id, name, sub: groupsText(groups), kind: 'strength', ex, minutes: estimateMinutes(ex), groups, slots: true, place, quick: true };
+}
 
 export function workoutDef(id, place = currentPlace()) {
   if (!id || id === 'rest') return null;
-  if (QUICK[id]) {
-    const q = QUICK[id];
-    const t = training();
-    const lvl = LEVELS[t.level] || LEVELS.gentle;
-    const range = REPS[t.program?.reps] || REPS.grow;
-    const items = q.slots.filter((x) => SLOTS[x]).map((slot) => ({ id: slotIds(slot)[0], slot, sets: q.sets || lvl.sets, reps: range.hi, lo: range.lo, hi: range.hi }));
-    const ex = resolveList(items, place).map((e) => (LIB[e.id]?.mode === 'time' ? { ...e, reps: LIB[e.id].def } : e));
-    return { id, name: L(q.name), sub: groupsText([...new Set(q.slots.flatMap((x) => SLOTS[x]?.g || []))]), kind: 'strength', ex, minutes: estimateMinutes(ex), groups: [...new Set(q.slots.flatMap((x) => SLOTS[x]?.g || []))], slots: true, place, quick: true };
+  if (QUICK[id]) return quickDef(id, QUICK[id].slots, { name: L(QUICK[id].name), sets: QUICK[id].sets, bonus: QUICK[id].bonus }, place);
+  if (id === 'q-pick') {
+    const ms = pickedMuscles();
+    return quickDef(id, pickSlots(ms), { name: ms.map((m) => L(FOCUS[m]?.name || { en: m, nb: m })).join(' + '), bonus: ms.length <= 2 ? 1 : 0 }, place);
   }
   if (id === 'walk') return { id, name: L(WORKOUTS.walk.name), sub: L(WORKOUTS.walk.sub), kind: 'walk', ex: [], minutes: 20, groups: [] };
   const s = sessionById(id);
