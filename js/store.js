@@ -32,6 +32,7 @@ function defaults() {
     custom: [],
     shopping: { checked: {}, recipes: [], extra: [] }, // recipes: [{ rid, n }] you added; extra: your own items
     wordOffset: 0,
+    grow: { sex: 'm', age: 20, act: 'light', pace: 'steady', start: null, startKcal: null, step: 200, every: 14, extra: 0 }, // Min vei (js/grow.js)
     health: { days: {}, lastSync: null }, // Apple Watch numbers per day, from the Shortcut (js/health.js)
     myMeals: [], // your own food: { id, name, kcal, fodmap, when: [kinds], note, used, last } (js/mymeals.js)
     training: {}, // your own training plan (js/training.js); empty = the built-in rhythm

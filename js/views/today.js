@@ -4,6 +4,7 @@ import { tr, L, n0, n1, greeting, longDate, minutesLeft, kindName } from '../i18
 import { icon, ring, mealsBar, fodmapBadge, sparkline, plate, toast, sheetOpen, tabbar } from '../ui.js';
 import { eatSheet, smallerSheet, skipCurrent, editLogSheet, recipeShort, swapSheet } from '../meals.js';
 import { sortedMeals, mealsFor, kcalLine } from '../mymeals.js';
+import { routeTick } from '../grow.js';
 import { workoutDef, niceName, programReady, planWorkoutsOn, ownWorkoutsOn, weekProgress, weekStreak, nextTraining } from '../training.js';
 import { WORDS } from '../data/words.js';
 import { esc, dayKey, nowMinutes, clock, dayNum, isIOS, isStandalone } from '../util.js';
@@ -256,6 +257,7 @@ function updateBanner() {
 }
 
 export function render() {
+  try { routeTick(); } catch (e) { /* the route is optional */ }
   const st = S();
   const key = dayKey();
   const d = peekDay(key);

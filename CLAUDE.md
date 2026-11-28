@@ -65,12 +65,23 @@ Every tab screen must end with `${tabbar('<tab>')}` after its `.screen`.
   ("arms for 25 min"). Saved via `saveOwnWorkout` as a workout with `wid: 'own', own: true, type, muscles, exercises, otherEx,
   effort, note`. It counts for history/trends/encouragement but NEVER as the planned session: use `planWorkoutsOn` for plan
   status and `ownWorkoutsOn` for the extras (week strip shows them as a blue dot). Types are `OWN_TYPES` in `js/training.js`.
-- Train tab (`js/views/train.js`, rebuilt in 1.7 because he found it confusing): no plan → a 3-question setup card
-  (days 2/3/4, home/gym + equipment, optional muscles → start2 / full3 / focus3 / ul4 via `applyProgram`). With a plan:
-  ONE today card (big Start, numbered exercise list, what you need, place line, short version link), a "trained something
-  else?" button, the week as a plain 7-row list (tap a day → sheet to see/start it), history, "good to know", plan summary.
-  Plain words everywhere: "rounds" and "times" instead of sets/reps (`goalText`), `niceName()` turns "Fokus: Biceps + Kjerne"
-  into "Biceps og kjerne". No guilt: missed days are just dimmed, never labelled. Keep it this simple.
+- Train tab (`js/views/train.js`, rebuilt AGAIN in 1.9 because he still found it confusing — keep it this bare):
+  today card (name, exercise names only, one huge Start, minutes + "short version"), the week as 7 dots (tap a day → sheet),
+  "rather do something else today?" tiles (quick sessions `QUICK` in `js/training.js`: `q-full`, `q-arms`, `q-upper`,
+  `q-legs`, `q-core`, `q-short`, plus walk/stretch) and "did something on your own?" (own training), and the Min vei card.
+  Everything else (plan, place/equipment, history, guide, rules, food) is in the "More" sheet (⋯ button).
+  No plan → one recommended plan (focus3, biceps + core) with "Use this plan", or 3 quick questions.
+  Plain words: "rounds"/"times" (`goalText`), `niceName()` turns "Fokus: Biceps + Kjerne" into "Biceps og kjerne". No guilt.
+- Workout runner (`js/views/workout.js`): one exercise at a time with the how-to steps shown inline, round dots, ONE plain
+  line ("Do it 10 times", weight as an optional chip), one big Done. Rest starts by itself (shown at the top); when all rounds
+  are done the next exercise comes by itself after the rest (`autoNext`/`goNext`). Steppers hide behind "Did more or fewer?".
+- Min vei (`js/grow.js` + `js/views/grow.js`, route `grow`, linked from Train, Today's eating card and More): calorie
+  calculator (Mifflin–St Jeor × activity), pace 0.25/0.4/0.5 % body weight a week (Iraki 2019) → surplus ≈ 1000 kcal per
+  kg/week, protein 1.6 g/kg, a route that steps up 200 kcal every 14 days from what he actually eats (diary average) to the
+  target and moves `profile.goalKcal`/`goalProtein` by itself (`routeTick` on start and Today), a 6-month weight projection
+  with his real weigh-ins and the healthy-BMI line, a muscle range (0.5–1 % of body weight a month), "on track?" nudges, and
+  after-workout protein 20/30/40 g by muscle groups and length (`afterProtein`, ISSN 2017, Macnaughton 2016). He asked for
+  these numbers himself; keep the GP/dietitian line and the "estimates" wording. State lives in `grow` in the store.
 - 1.8 "super easy + motivation + protein" (he said a hard app must never be why he stops training):
   Today has today's training in one card with a Start button and this week's dots (`trainToday`), a "weeks in a row" tile
   (`weekStreak`: weeks with 2+ training days; `weekProgress` for this week), and protein front and centre in the eating card

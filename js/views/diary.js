@@ -9,6 +9,7 @@ import { dayTotals, logMac, logItems, proteinGoal, proteinSuggestion } from '../
 import { ideasFor } from '../ideas.js';
 import { macroBar, legend } from './charts.js';
 import { proteinBlock, quickChips, proteinActions } from './proteinquick.js';
+import { routeNow } from '../grow.js';
 import { recipeById } from '../data/recipes.js';
 import { myMealById } from '../mymeals.js';
 import { amountSheet, recipeItem, mealItem, macroLine, amountText, restoreItem } from '../amount.js';
@@ -39,7 +40,16 @@ export function totalsCard(key = dayKey(), { link = true, quick = false } = {}) 
     ${proteinBlock(t, { key, quick })}
     <p class="small muted">${tr('Fat', 'Fett')} <b class="num" style="color:var(--ink)">${g(t.f)}</b> · ${tr('Carbs', 'Karbo')} <b class="num" style="color:var(--ink)">${g(t.c)}</b></p>
     ${t.unknown ? `<p class="tiny muted">${tr(`${t.unknown} ${t.unknown === 1 ? 'entry has' : 'entries have'} no protein info (older or own foods).`, `${t.unknown} ${t.unknown === 1 ? 'oppføring mangler' : 'oppføringer mangler'} proteininfo (eldre eller egne).`)}</p>` : ''}
+    ${quick && isToday ? routeLink() : ''}
   </section>`;
+}
+
+// The way into "Min vei" from the eating card.
+function routeLink() {
+  const r = routeNow();
+  return `<a class="route-link" href="#/grow">${icon('flame', 18)}<span class="grow">${r
+    ? `<b>${tr('My route', 'Min vei')}</b> · ${tr(`step ${r.cur.i + 1} of ${r.list.length}`, `trinn ${r.cur.i + 1} av ${r.list.length}`)}`
+    : `<b>${tr('How much should I eat to grow?', 'Hvor mye bør jeg spise for å vokse?')}</b><span class="tiny muted" style="display:block">${tr('Calories, protein and what to expect', 'Kalorier, protein og hva du kan forvente')}</span>`}</span>${icon('chevR', 16)}</a>`;
 }
 
 const portionWord = (p) => (p === 0.25 ? tr('a few bites', 'noen biter') : p === 0.5 ? tr('half', 'halvparten') : p === 0.75 ? '¾' : '');

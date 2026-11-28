@@ -383,7 +383,7 @@ function keyFrom(ctx) {
 
 // edit = true when opened from the list: then changing the date moves that weigh-in.
 // Logging a new one never removes another day's weigh-in.
-function weightSheet(date = dayKey(), kg = latestWeight()?.kg, edit = false) {
+export function weightSheet(date = dayKey(), kg = latestWeight()?.kg, edit = false) {
   const existing = S().weights.find((w) => w.date === date);
   openSheet({
     title: edit ? tr('Edit weigh-in', 'Endre veiing') : tr('Log weight', 'Logg vekt'),

@@ -6,7 +6,8 @@ import { icon, toast, confirmSheet, openSheet, closeSheet } from '../ui.js';
 import { niceName, goalText, workoutDef, getEx, exName, groupName, lastLog, progressHint, alternatives, restSeconds, saveWorkout, activityName, newBests, kgFmt, currentPlace, setTodayPlace, resolveList, easierOf, harderOf } from '../training.js';
 import { PLACES, PLACE_ORDER } from '../data/exercises.js';
 import { workoutCheer } from '../encourage.js';
-import { howToSheet, needsLine } from './howto.js';
+import { howToSheet, needsLine, videoURL } from './howto.js';
+import { HOWTO, cueSteps } from '../data/howto.js';
 import { weighted, kgStep } from '../data/exercises.js';
 import { esc, parseKey, dayKey } from '../util.js';
 import { nav } from '../nav.js';
@@ -16,6 +17,8 @@ import { refuelSheet } from './fuel.js';
 let tick = null;
 let rest = null; // { until, total }
 let countdown = null; // { until, total }
+let adjust = false; // show the reps/weight steppers
+let autoNext = false; // all rounds done: go to the next exercise when the rest ends
 const lastValue = {}; // reps/seconds you last chose per exercise (this session)
 const lastKg = {};
 
@@ -120,16 +123,9 @@ function kgText(kg) {
   return kg ? kgFmt(kg) : tr('body weight', 'kroppsvekt');
 }
 
-function lastTimeLine(exId, isTime) {
-  const last = lastLog(exId);
-  if (!last) return '';
-  const reps = last.sets.map((x) => x.r).join(' · ');
-  const kgs = last.sets.map((x) => x.kg || 0);
-  const top = Math.max(0, ...kgs);
-  const when = last.date === dayKey() ? tr('earlier today', 'tidligere i dag') : shortDate(parseKey(last.date));
-  return `<p class="small soft">${icon('clock', 14, 'style="vertical-align:-2px"')} ${tr('Last time', 'Sist')} (${when}): <b class="num">${reps}</b> ${isTime ? tr('sec', 'sek') : tr('times', 'ganger')}${top ? ` · ${tr('with', 'med')} <b class="num">${kgFmt(top)}</b>` : ''}</p>`;
-}
 
+// One exercise at a time, few numbers: how to do it (right there), one plain instruction, round dots,
+// one big "Done" button. Rest runs by itself and, when all rounds are done, the next exercise comes by itself.
 function exerciseView(a) {
   const def = workoutDef(a.id);
   const list = listOf(a);
@@ -141,79 +137,80 @@ function exerciseView(a) {
   const sets = a.sets?.[exId] || [];
   const kgs = a.kg?.[exId] || [];
   const isTime = ex.mode === 'time';
-  const range = !isTime && item.lo && item.hi ? { lo: item.lo, hi: item.hi } : null;
-  const target = { sets: item.sets || 3, reps: item.reps || ex.def, ...(range || {}) };
+  const target = { sets: item.sets || 3, reps: item.reps || ex.def, ...(item.lo && item.hi && !isTime ? { lo: item.lo, hi: item.hi } : {}) };
   const value = lastValue[exId] ?? startValue(exId, item, ex);
   const inList = new Set(list.map((e) => e.id));
   const easier = !inList.has(easierOf(exId)) ? easierOf(exId) : null;
   const harder = !inList.has(harderOf(exId)) ? harderOf(exId) : null;
-  const video = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${ex.name?.en || exId} exercise proper form`)}`;
   const wantsKg = weighted(ex);
   const hint = wantsKg ? progressHint(exId, target) : null;
   const lastTop = Math.max(0, ...(lastLog(exId)?.sets || []).map((x) => x.kg || 0));
   const kg = lastKg[exId] ?? (kgs.length ? kgs[kgs.length - 1] : lastTop || 0);
-  const mins = Math.max(1, Math.round((Date.now() - a.started) / 60000));
   const isLast = idx === list.length - 1;
   const mobility = def.kind === 'mobility';
   const goalMet = sets.length >= target.sets;
+  const h = HOWTO[exId];
+  const steps = h ? L(h.steps).split('|') : cueSteps(L(ex.cue));
+  const perDb = (ex.equip || []).includes('dumbbell') && !(ex.equip || []).includes('barbell');
+  const next = list[idx + 1];
+  const doLine = isTime ? tr(`Hold for ${value} seconds`, `Hold i ${value} sekunder`) : tr(`Do it ${value} times`, `Gjør den ${value} ganger`);
   return `<div class="screen no-tabs">
-    <header class="col" style="gap:12px">
+    <header class="col" style="gap:10px">
       <div class="row"><button class="icon-btn surface" data-act="leave" aria-label="${tr('Close', 'Lukk')}">${icon('x', 20)}</button>
-        <div class="grow" style="min-width:0"><h1 class="h2">${esc(niceName(def.name))}</h1><p class="small muted">${tr('Exercise', 'Øvelse')} ${idx + 1} ${tr('of', 'av')} ${list.length} · ${mins} min${a.light ? ` · ${tr('short version', 'kortversjon')}` : ''}${def.slots ? ` · <button class="link-btn small" data-act="placePick" style="display:inline;padding:0;min-height:0">${esc(L(PLACES[a.place || currentPlace()]?.name || PLACES.home.name))} ${icon('chevD', 12, 'style="vertical-align:-1px"')}</button>` : ''}</p></div>
+        <div class="grow" style="min-width:0"><p class="small muted">${esc(niceName(def.name))}${a.light ? ` · ${tr('short version', 'kortversjon')}` : ''}</p>
+          <p class="h3">${tr(`Exercise ${idx + 1} of ${list.length}`, `Øvelse ${idx + 1} av ${list.length}`)}</p></div>
         <button class="icon-btn surface" data-act="overview" aria-label="${tr('All exercises', 'Alle øvelser')}">${icon('list', 20)}</button></div>
       <div class="meals-bar">${list.map((e, i) => `<span class="${(a.sets?.[e.id] || []).length >= (e.sets || 1) ? 'done' : i === idx ? 'now' : ''}"></span>`).join('')}</div>
     </header>
-    <section class="card">
-      <div class="row between top"><div class="grow"><p class="small muted">${esc((ex.groups || []).slice(0, 2).map(groupName).join(' · '))}</p>
-        <h2 class="h1" style="font-size:25px">${esc(L(ex.name))}</h2></div>
-        ${mobility ? '' : `<button class="btn tiny secondary" data-act="swap">${icon('swap', 15)} ${tr('Swap', 'Bytt')}</button>`}</div>
-      ${L(ex.cue) ? `<p class="soft" style="line-height:1.55">${esc(L(ex.cue))}</p>` : ''}
-      ${idx === 0 && !sets.length && !mobility ? `<p class="small soft">${icon('dumbbell', 14, 'style="vertical-align:-2px"')} <b>${tr('Today you need', 'I dag trenger du')}:</b> ${esc(needsLine(list.map((e) => e.id)))}</p>` : ''}
-      <div class="row wrap" style="gap:8px">
-        <button class="btn tiny primary" data-act="how">${icon('book', 14)} ${tr('How to', 'Slik gjør du')}</button>
-        <a class="link-btn small" href="${esc(video)}" target="_blank" rel="noopener">${icon('play', 14)} ${tr('Video', 'Video')}</a>
-        ${easier && !mobility ? `<button class="btn tiny secondary" data-act="variant" data-id="${easier}">${tr('Easier', 'Lettere')}</button>` : ''}
-        ${harder && !mobility ? `<button class="btn tiny secondary" data-act="variant" data-id="${harder}">${tr('Harder', 'Tyngre')}</button>` : ''}</div>
-      <p class="goal-line">${isTime
-        ? tr(`Do <b>${target.sets} ${target.sets === 1 ? 'round' : 'rounds'}</b>. Each round: hold for <b>${target.reps} sec</b>, then rest.`, `Gjør <b>${target.sets} ${target.sets === 1 ? 'runde' : 'runder'}</b>. Hver runde: hold i <b>${target.reps} sek</b>, så pause.`)
-        : tr(`Do <b>${target.sets} ${target.sets === 1 ? 'round' : 'rounds'}</b>. Each round: <b>${range ? `${range.lo}–${range.hi}` : target.reps} times</b> in a row, then rest.`, `Gjør <b>${target.sets} ${target.sets === 1 ? 'runde' : 'runder'}</b>. Hver runde: <b>${range ? `${range.lo}–${range.hi}` : target.reps} ganger</b> på rad, så pause.`)}</p>
-      ${lastTimeLine(exId, isTime)}
-      ${range && !sets.length ? `<p class="small soft" style="line-height:1.45">${wantsKg ? tr(`Pick a weight you can lift ${range.lo}–${range.hi} times with good form. Not sure? Start light.`, `Velg en vekt du klarer ${range.lo}–${range.hi} ganger med fin teknikk. Usikker? Start lett.`) : tr(`Fewer than ${range.lo} is fine while you build up.`, `Færre enn ${range.lo} er helt greit mens du bygger deg opp.`)}</p>` : ''}
-      ${hint?.kg ? `<div class="note">${icon('sparkle', 18)}<div class="grow col" style="gap:6px"><span>${tr(`You managed the top number in every round last time. Want to try ${kgFmt(hint.kg)}? Only if it feels good.`, `Du klarte det høyeste tallet i alle rundene sist. Vil du prøve ${kgFmt(hint.kg)}? Bare hvis det føles bra.`)}</span>
-        <button class="btn tiny secondary" style="align-self:flex-start" data-act="useKg" data-kg="${hint.kg}">${tr(`Use ${kgFmt(hint.kg)}`, `Bruk ${kgFmt(hint.kg)}`)}</button></div></div>` : ''}
-      ${hint?.harder ? `<div class="note">${icon('sparkle', 18)}<div class="grow col" style="gap:6px"><span>${tr(`You managed the top number in every round last time. Ready for ${exName(hint.harder)}?`, `Du klarte det høyeste tallet i alle rundene sist. Klar for ${exName(hint.harder)}?`)}</span>
-        <button class="btn tiny secondary" style="align-self:flex-start" data-act="variant" data-id="${hint.harder}">${tr('Try it today', 'Prøv i dag')}</button></div></div>` : ''}
-      ${hint?.tempo ? `<div class="note">${icon('sparkle', 18)}<span>${tr('You managed the top number last time. Make it harder: lower slowly (3 seconds) and pause at the bottom.', 'Du klarte det høyeste tallet sist. Gjør det tyngre: senk sakte (3 sekunder) og ta en pause nederst.')}</span></div>` : ''}
-    </section>
-    <section class="card round-card ${goalMet ? 'met' : ''}" aria-label="${tr('Rounds', 'Runder')}">
-      <div><h2 class="h2">${goalMet ? `${icon('check', 20, 'style="vertical-align:-3px;color:var(--accent)"')} ${tr(`All ${target.sets} rounds done`, `Alle ${target.sets} rundene er gjort`)}` : tr(`Round ${sets.length + 1} of ${target.sets}`, `Runde ${sets.length + 1} av ${target.sets}`)}</h2>
-        <p class="small muted" style="margin-top:2px">${goalMet ? tr('Go on to the next exercise, or do one more round if you want.', 'Gå videre til neste øvelse, eller ta en runde til om du vil.') : isTime ? tr(`Hold for ${target.reps} seconds. Breathe calmly.`, `Hold i ${target.reps} sekunder. Pust rolig.`) : tr(`Do it ${range ? `${range.lo}–${range.hi}` : target.reps} times. Stop when you have about 2 left in you.`, `Gjør den ${range ? `${range.lo}–${range.hi}` : target.reps} ganger. Stopp når du har ca. 2 igjen i deg.`)}</p></div>
-      ${sets.length ? `<div class="sets">${sets.map((v, i) => `<div class="set"><span class="n">${i + 1}</span><span class="grow num">${tr('Round', 'Runde')} ${i + 1}: ${isTime ? `${v} ${tr('sec', 'sek')}` : `${v} ${tr('times', 'ganger')}`}${wantsKg ? ` · ${kgText(kgs[i])}` : ''}</span>
-        <button class="icon-btn" style="width:34px;height:34px;background:transparent" data-act="unset" data-i="${i}" aria-label="${tr('Remove round', 'Fjern runde')}">${icon('x', 16)}</button></div>`).join('')}</div>` : ''}
-      <div class="row between srow"><span class="small" style="font-weight:600">${isTime ? tr('Seconds held', 'Sekunder du holdt') : tr('How many times?', 'Hvor mange ganger?')}</span>
-        <div class="stepper"><button data-act="val" data-d="${isTime ? -5 : -1}" aria-label="${tr('Less', 'Mindre')}">−</button>
-        <span class="v num" style="font-size:20px">${value}</span>
-        <button data-act="val" data-d="${isTime ? 5 : 1}" aria-label="${tr('More', 'Mer')}">+</button></div></div>
-      ${wantsKg ? `<div class="row between srow"><span class="small" style="font-weight:600">${tr('Weight', 'Vekt')}${(ex.equip || []).includes('dumbbell') && !(ex.equip || []).includes('barbell') ? `<span class="tiny muted" style="display:block;font-weight:400">${tr('per dumbbell', 'per manual')}</span>` : ''}</span>
-        <div class="stepper"><button data-act="kg" data-d="${-kgStep(ex)}" aria-label="${tr('Lighter', 'Lettere')}">−</button>
-        <span class="v num kgv" role="button" tabindex="0" data-act="kgType" style="font-size:20px;min-width:80px" aria-label="${tr('Type the weight', 'Skriv inn vekten')}">${kg ? kgFmt(kg) : '– kg'}</span>
-        <button data-act="kg" data-d="${kgStep(ex)}" aria-label="${tr('Heavier', 'Tyngre')}">+</button></div></div>` : ''}
-      ${goalMet ? `<button class="btn primary big-start" data-act="${isLast ? 'finish' : 'next'}">${isLast ? `${icon('check', 20)} ${tr('Finish training', 'Fullfør treningen')}` : `${tr('Next exercise', 'Neste øvelse')} ${icon('chevR', 20)}`}</button>
-        <button class="link-btn small" style="align-self:center" data-act="logset">${icon('plus', 14)} ${tr('One more round', 'En runde til')}</button>`
-        : isTime ? `<div class="btns"><button class="btn ${goalMet ? 'secondary' : 'primary'}" data-act="countdown">${icon('clock', 18)} ${countdown ? `<span id="cd-v">${mmss(countdown.until - Date.now())}</span>` : `${tr('Start', 'Start')} ${value} s`}</button>
-          <button class="btn secondary" data-act="logset">${icon('check', 18)} ${tr('Done', 'Ferdig')}</button></div>`
-        : `<button class="btn ${goalMet ? 'secondary' : 'primary'}" data-act="logset">${icon('check', 18)} ${goalMet ? tr('One more round', 'En runde til') : tr(`Round ${sets.length + 1} done`, `Ferdig med runde ${sets.length + 1}`)}</button>`}
-    </section>
-    ${rest ? `<div class="card tight" style="flex-direction:row;align-items:center;gap:12px">
-      <div class="timer-ring"><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="23" fill="none" stroke="var(--surface2)" stroke-width="5"/>
-        <circle id="rest-ring" cx="28" cy="28" r="23" fill="none" stroke="var(--accent-line)" stroke-width="5" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="0"/></svg>
+
+    ${rest ? `<section class="card rest-card">
+      <div class="timer-ring big"><svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="40" fill="none" stroke="var(--surface2)" stroke-width="7"/>
+        <circle id="rest-ring" cx="48" cy="48" r="40" fill="none" stroke="var(--accent-line)" stroke-width="7" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="0"/></svg>
         <span class="v" id="rest-v">${mmss(rest.until - Date.now())}</span></div>
-      <div class="grow"><p class="h3">${tr('Rest', 'Pause')}</p><p class="small muted">${tr('Breathe and sip some water. Next round when the time is up.', 'Pust og ta en slurk vann. Neste runde når tiden er ute.')}</p></div>
-      <div class="col" style="gap:6px"><button class="btn tiny secondary" data-act="restPlus">+15 s</button><button class="btn tiny secondary" data-act="skipRest">${tr('Skip', 'Hopp over')}</button></div></div>` : ''}
-    ${goalMet ? (idx > 0 ? `<button class="link-btn small" style="align-self:center" data-act="prev">${icon('chevL', 14)} ${tr('Previous exercise', 'Forrige øvelse')}</button>` : '') : `<div class="btns">
-      <button class="btn secondary" data-act="prev" ${idx === 0 ? 'disabled' : ''}>${icon('chevL', 18)} ${tr('Back', 'Tilbake')}</button>
-      ${isLast ? `<button class="btn primary" data-act="finish">${icon('check', 18)} ${tr('Finish training', 'Fullfør treningen')}</button>`
-        : `<button class="btn ${goalMet ? 'primary' : 'secondary'}" data-act="next">${tr('Next exercise', 'Neste øvelse')} ${icon('chevR', 18)}</button>`}</div>`}
+      <div class="grow"><p class="h2">${tr('Rest', 'Pause')}</p><p class="small muted" style="line-height:1.45">${autoNext && next ? tr(`Breathe. Next up: ${exName(next.id)}.`, `Pust. Neste: ${exName(next.id)}.`) : tr('Breathe and sip some water.', 'Pust og ta en slurk vann.')}</p>
+        <button class="btn tiny secondary" style="margin-top:8px" data-act="skipRest">${tr('Ready, go on', 'Klar, fortsett')}</button></div>
+    </section>` : ''}
+
+    <section class="card ex-card">
+      <h1 class="h1" style="font-size:28px;line-height:1.1">${esc(L(ex.name))}</h1>
+      <ol class="how-steps">${steps.slice(0, 4).map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
+      ${h?.tip ? `<p class="small" style="color:var(--amber);line-height:1.45">${icon('info', 14, 'style="vertical-align:-2px"')} ${esc(L(h.tip))}</p>` : ''}
+      ${idx === 0 && !sets.length && !mobility ? `<p class="small soft">${icon('dumbbell', 14, 'style="vertical-align:-2px"')} <b>${tr('You need', 'Du trenger')}:</b> ${esc(needsLine(list.map((e) => e.id)))}</p>` : ''}
+      <div class="row wrap" style="gap:8px">
+        <a class="btn tiny secondary" href="${esc(videoURL(exId))}" target="_blank" rel="noopener">${icon('play', 14)} ${tr('Video', 'Video')}</a>
+        ${easier && !mobility ? `<button class="btn tiny secondary" data-act="variant" data-id="${easier}">${tr('Too hard', 'For tungt')}</button>` : ''}
+        ${harder && !mobility ? `<button class="btn tiny secondary" data-act="variant" data-id="${harder}">${tr('Too easy', 'For lett')}</button>` : ''}
+        ${mobility ? '' : `<button class="btn tiny secondary" data-act="swap">${icon('swap', 14)} ${tr('Swap', 'Bytt')}</button>`}</div>
+    </section>
+
+
+    <section class="card do-card ${goalMet ? 'met' : ''}" aria-label="${tr('Rounds', 'Runder')}">
+      <div class="round-dots" aria-label="${tr(`${sets.length} of ${target.sets} rounds done`, `${sets.length} av ${target.sets} runder gjort`)}">${Array.from({ length: Math.max(target.sets, sets.length) }, (_, i) => `<i class="${i < sets.length ? 'on' : i === sets.length && !goalMet ? 'now' : ''}">${i < sets.length ? icon('check', 14, 'stroke-width="3"') : i + 1}</i>`).join('')}</div>
+      ${goalMet ? `<p class="h2 center">${tr('Nice work!', 'Bra jobba!')}</p>
+        <button class="btn primary big-start" data-act="${isLast ? 'finish' : 'next'}">${isLast ? `${icon('check', 20)} ${tr('Finish training', 'Fullfør treningen')}` : `${tr(`Next: ${exName(next.id)}`, `Neste: ${exName(next.id)}`)} ${icon('chevR', 20)}`}</button>
+        <button class="link-btn small center" data-act="logset">${icon('plus', 14)} ${tr('One more round', 'En runde til')}</button>`
+      : `<p class="do-line">${doLine}${wantsKg && kg ? ` <span class="kg-chip" data-act="kgType" role="button" tabindex="0">${tr('with', 'med')} ${kgFmt(kg)}${perDb ? ` ${tr('each', 'hver')}` : ''}</span>` : ''}</p>
+        <p class="small muted center" style="margin-top:-4px">${isTime ? tr('Breathe calmly. Stop if it hurts.', 'Pust rolig. Stopp hvis det gjør vondt.') : tr('Calm and controlled. Stop when you have about 2 left in you.', 'Rolig og kontrollert. Stopp når du har ca. 2 igjen i deg.')}</p>
+        ${wantsKg && !kg ? `<button class="link-btn small center" data-act="kgType">${tr('Using weights? Add the weight (optional)', 'Bruker du vekter? Legg inn vekten (valgfritt)')}</button>` : ''}
+        ${hint?.kg && kg < hint.kg ? `<div class="note">${icon('sparkle', 18)}<div class="grow col" style="gap:6px"><span>${tr(`Last time you did all of it. Try ${kgFmt(hint.kg)} today?`, `Sist klarte du alt. Prøve ${kgFmt(hint.kg)} i dag?`)}</span>
+          <button class="btn tiny secondary" style="align-self:flex-start" data-act="useKg" data-kg="${hint.kg}">${tr(`Yes, ${kgFmt(hint.kg)}`, `Ja, ${kgFmt(hint.kg)}`)}</button></div></div>` : ''}
+        ${hint?.harder ? `<div class="note">${icon('sparkle', 18)}<div class="grow col" style="gap:6px"><span>${tr(`Last time you did all of it. Ready for ${exName(hint.harder)}?`, `Sist klarte du alt. Klar for ${exName(hint.harder)}?`)}</span>
+          <button class="btn tiny secondary" style="align-self:flex-start" data-act="variant" data-id="${hint.harder}">${tr('Try it today', 'Prøv i dag')}</button></div></div>` : ''}
+        ${isTime ? `<button class="btn primary big-start" data-act="countdown">${icon('clock', 20)} ${countdown ? `<span id="cd-v">${mmss(countdown.until - Date.now())}</span>` : tr(`Start ${value} sec`, `Start ${value} sek`)}</button>
+          <button class="link-btn small center" data-act="logset">${tr('Done without the timer', 'Ferdig uten tidtaker')}</button>`
+          : `<button class="btn primary big-start" data-act="logset">${icon('check', 22, 'stroke-width="3"')} ${tr('Done', 'Ferdig')}</button>`}
+        <button class="link-btn small center" data-act="adjust">${adjust ? tr('Hide', 'Skjul') : isTime ? tr('Held longer or shorter? Change it', 'Holdt lenger eller kortere? Endre') : tr('Did more or fewer? Change it', 'Klarte flere eller færre? Endre')}</button>
+        ${adjust ? `<div class="row between"><span class="small" style="font-weight:600">${isTime ? tr('Seconds', 'Sekunder') : tr('Times', 'Ganger')}</span>
+          <div class="stepper"><button data-act="val" data-d="${isTime ? -5 : -1}" aria-label="${tr('Less', 'Mindre')}">−</button><span class="v num" style="font-size:20px">${value}</span><button data-act="val" data-d="${isTime ? 5 : 1}" aria-label="${tr('More', 'Mer')}">+</button></div></div>
+          ${wantsKg ? `<div class="row between"><span class="small" style="font-weight:600">${tr('Weight', 'Vekt')}${perDb ? `<span class="tiny muted" style="display:block;font-weight:400">${tr('per dumbbell', 'per manual')}</span>` : ''}</span>
+          <div class="stepper"><button data-act="kg" data-d="${-kgStep(ex)}" aria-label="${tr('Lighter', 'Lettere')}">−</button><span class="v num kgv" role="button" tabindex="0" data-act="kgType" style="font-size:20px;min-width:80px">${kg ? kgFmt(kg) : '– kg'}</span><button data-act="kg" data-d="${kgStep(ex)}" aria-label="${tr('Heavier', 'Tyngre')}">+</button></div></div>` : ''}` : ''}`}
+      ${sets.length && !goalMet ? `<button class="link-btn small center" data-act="unset" data-i="${sets.length - 1}">${tr('Undo last round', 'Angre siste runde')}</button>` : ''}
+    </section>
+
+    <div class="row between" style="gap:10px">
+      ${idx > 0 ? `<button class="link-btn small" data-act="prev">${icon('chevL', 14)} ${tr('Previous', 'Forrige')}</button>` : '<span></span>'}
+      ${!goalMet && !isLast ? `<button class="link-btn small" data-act="next">${tr('Skip this one', 'Hopp over denne')} ${icon('chevR', 14)}</button>` : ''}
+    </div>
     <button class="link-btn" style="align-self:center" data-act="finish">${tr('Feeling sick or tired? End here. It still counts.', 'Kvalm eller sliten? Avslutt her. Det teller likevel.')}</button>
   </div>`;
 }
@@ -248,12 +245,15 @@ function startTick() {
       const el = document.getElementById('rest-v');
       const ringEl = document.getElementById('rest-ring');
       if (el) el.textContent = mmss(left);
-      if (ringEl) ringEl.setAttribute('stroke-dashoffset', String(144.5 * (1 - Math.max(0, left) / rest.total)));
+      if (ringEl) ringEl.setAttribute('stroke-dashoffset', String(Number(ringEl.getAttribute('stroke-dasharray') || 144.5) * (1 - Math.max(0, left) / rest.total)));
       if (left <= 0) {
         rest = null;
         try { navigator.vibrate?.(200); } catch (e) { /* not on iOS */ }
-        toast(tr('Rest done. Next round when you are ready.', 'Pausen er over. Neste runde når du er klar.'));
-        nav.rerender();
+        if (autoNext) goNext();
+        else {
+          toast(tr('Rest done. Next round when you are ready.', 'Pausen er over. Neste runde når du er klar.'));
+          nav.rerender();
+        }
       }
     }
     if (countdown) {
@@ -298,9 +298,29 @@ function logSet() {
     a.kg ||= {};
     (a.kg[exId] ||= []).push(kg || 0);
   });
+  const done = (S().activeWorkout.sets[exId] || []).length >= (item.sets || 3);
+  const list = listOf(S().activeWorkout);
+  const isLast = S().activeWorkout.ex >= list.length - 1;
+  adjust = false;
+  autoNext = done && !isLast;
   const restSec = def.kind === 'mobility' ? 0 : restSeconds();
-  if (restSec) rest = { until: Date.now() + restSec * 1000, total: restSec * 1000 };
+  if (restSec && !(done && isLast)) rest = { until: Date.now() + restSec * 1000, total: restSec * 1000 };
+  else if (autoNext) { goNext(); return; }
   nav.rerender();
+  if (rest) nav.scrollTo(0);
+}
+
+// All rounds done and the rest is over: on to the next exercise by itself.
+function goNext() {
+  rest = null;
+  countdown = null;
+  autoNext = false;
+  adjust = false;
+  mutate((s) => { s.activeWorkout.ex = Math.min(listOf(s.activeWorkout).length - 1, s.activeWorkout.ex + 1); });
+  const { exId } = current();
+  if (exId) toast(tr(`Next: ${exName(exId)}`, `Neste: ${exName(exId)}`), 1600);
+  nav.rerender();
+  nav.scrollTo(0);
 }
 
 function finish() {
@@ -483,21 +503,17 @@ export const actions = {
     countdown = { until: Date.now() + secs * 1000, total: secs * 1000 };
     nav.rerender();
   },
-  skipRest: () => { rest = null; nav.rerender(); },
+  skipRest: () => { rest = null; if (autoNext) goNext(); else nav.rerender(); },
+  adjust: () => { adjust = !adjust; nav.rerender(); },
   restPlus: () => {
     if (rest) { rest.until += 15000; rest.total += 15000; }
     nav.rerender();
   },
-  next: () => {
-    rest = null;
-    countdown = null;
-    mutate((s) => { s.activeWorkout.ex = Math.min(listOf(s.activeWorkout).length - 1, s.activeWorkout.ex + 1); });
-    nav.rerender();
-    nav.scrollTo(0);
-  },
+  next: () => goNext(),
   prev: () => {
     rest = null;
     countdown = null;
+    autoNext = false;
     mutate((s) => { s.activeWorkout.ex = Math.max(0, s.activeWorkout.ex - 1); });
     nav.rerender();
   },

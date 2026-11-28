@@ -658,3 +658,89 @@ div.wk-row { cursor: default; }
 .pq-chip:active { background: var(--accent-soft); }
 .pq-undo { align-self: flex-start; padding: 2px 0; }
 .train-today { gap: 10px; }
+
+/* ---------- Min vei (1.9) ---------- */
+.about-row { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border-radius: var(--r-l); background: var(--surface); border: 1px solid var(--line); }
+.about-row b { font-weight: 600; font-size: 14.5px; }
+.about-row .link { color: var(--accent); font-weight: 600; font-size: 14px; flex: none; }
+.opt-list { display: flex; flex-direction: column; gap: 6px; }
+.opt-line { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 11px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); }
+.opt-line b { font-weight: 600; }
+.opt-line span { font-size: 13px; color: var(--muted); }
+.opt-line[aria-pressed="true"] { border-color: var(--accent-line); background: var(--accent-soft); }
+.goal-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.goal-two > div { display: flex; flex-direction: column; padding: 12px 14px; border-radius: 18px; background: var(--surface2); }
+.goal-two .big { font-size: 30px; font-weight: 800; line-height: 1.05; color: var(--ink); }
+.goal-two .unit { font-size: 14px; color: var(--soft); font-weight: 600; margin-top: 1px; }
+.route { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.route li { display: flex; align-items: center; gap: 12px; padding: 9px 0; position: relative; font-size: 14.5px; }
+.route li + li { border-top: 1px solid var(--line); }
+.route .dot { width: 20px; height: 20px; flex: none; border-radius: 50%; border: 2px solid var(--accent-mid); background: var(--surface); display: grid; place-items: center; color: var(--accent-ink); }
+.route li.done .dot { background: var(--accent-fill); border-color: var(--accent-fill); }
+.route li.now .dot { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.route li.now b { color: var(--accent); }
+.route li.done { color: var(--muted); }
+.route .num { font-weight: 600; }
+.grow-chart { width: 100%; height: auto; display: block; }
+.grow-chart .gl { stroke: var(--line); stroke-width: 1; }
+.grow-chart .ax { fill: var(--muted); font: 500 10.5px Figtree, sans-serif; }
+.grow-chart .hl { stroke: var(--sage); stroke-width: 1.5; stroke-dasharray: 2 4; }
+.grow-chart .hlt { fill: var(--sage); font: 600 10px Figtree, sans-serif; }
+.grow-chart .today { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; opacity: .6; }
+.grow-chart .proj { fill: none; stroke: var(--accent); stroke-width: 3; stroke-dasharray: 7 5; stroke-linecap: round; }
+.grow-chart .real { fill: var(--ink); }
+.grow-chart .end { fill: var(--accent); }
+.legend-row { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); }
+.legend-row span { display: inline-flex; align-items: center; gap: 6px; }
+.lg { display: inline-block; width: 16px; height: 0; border-top: 3px dashed var(--accent); }
+.lg.real { width: 8px; height: 8px; border: none; border-radius: 50%; background: var(--ink); }
+.lg.hl { border-top: 2px dotted var(--sage); }
+.expect { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.expect > div { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 16px; background: var(--surface2); }
+.expect b { font-size: 17px; font-weight: 800; }
+.expect .small { font-size: 12px; line-height: 1.3; }
+.ptable { display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; background: var(--surface2); }
+.ptable > div { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; font-size: 14px; }
+.ptable > div + div { border-top: 1px solid var(--line); }
+.ptable b { color: var(--accent); font-size: 16px; white-space: nowrap; }
+.tip-row { display: flex; gap: 12px; align-items: flex-start; padding: 6px 0; }
+.tip-row svg { color: var(--accent); flex: none; margin-top: 1px; }
+.route-link { display: flex; align-items: center; gap: 10px; padding: 11px 13px; border-radius: 16px; background: var(--accent-soft); color: var(--ink); text-decoration: none; font-size: 14px; }
+.route-link > svg:first-child { color: var(--accent); flex: none; }
+.route-link > svg:last-child { color: var(--accent); flex: none; }
+/* Workout, simple (1.9) */
+.ex-card { gap: 10px; }
+.how-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.45; color: var(--ink); }
+.how-steps li::marker { color: var(--accent); font-weight: 700; }
+.rest-card { flex-direction: row; align-items: center; gap: 16px; background: var(--accent-soft); border-color: transparent; }
+.timer-ring.big { width: 96px; height: 96px; }
+.timer-ring.big .v { font-size: 22px; }
+.do-card { gap: 14px; }
+.round-dots { display: flex; justify-content: center; gap: 12px; }
+.round-dots i { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 15px; color: var(--muted); background: var(--surface2); border: 2px solid transparent; }
+.round-dots i.now { border-color: var(--accent); color: var(--accent); background: var(--surface); }
+.round-dots i.on { background: var(--accent-fill); color: var(--accent-ink); }
+.do-line { margin: 0; text-align: center; font-size: 24px; font-weight: 800; line-height: 1.25; color: var(--ink); }
+.kg-chip { display: inline-block; font-size: 17px; font-weight: 700; color: var(--accent); border-bottom: 2px dotted var(--accent-mid); cursor: pointer; }
+.link-btn.center { align-self: center; }
+/* Train v3 (1.9) */
+.big-start.huge { min-height: 68px; font-size: 19px; border-radius: 22px; }
+.pnow { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 18px; background: var(--surface); }
+.flex-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.flex-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 76px; padding: 8px 4px; border-radius: 16px; background: var(--surface2); color: var(--ink); text-decoration: none; text-align: center; font-size: 12.5px; font-weight: 600; line-height: 1.2; }
+.flex-tile svg { color: var(--accent); }
+.flex-tile:active { background: var(--accent-soft); }
+.wdots { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.wdot2 { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.wdot2 .c { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--surface2); color: var(--muted); border: 2px solid transparent; }
+.wdot2.plan .c { border-color: var(--accent-mid); color: var(--accent); background: var(--surface); }
+.wdot2.done .c { background: var(--accent-fill); color: var(--accent-ink); border-color: var(--accent-fill); }
+.wdot2.today .c { box-shadow: 0 0 0 3px var(--accent-soft); border-color: var(--accent); }
+.wdot2.past.plan:not(.done) .c { opacity: .55; }
+.wdot2 .l { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.wdot2.today .l { color: var(--accent); }
+.route-card { flex-direction: row; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+.route-card b { display: block; font-weight: 700; }
+.route-card .grow > span { display: block; font-size: 13px; color: var(--muted); }
+.route-card .plate-mini { background: var(--accent-soft); color: var(--accent); }
+.route-card > svg { color: var(--muted); flex: none; }

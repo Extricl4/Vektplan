@@ -24,8 +24,10 @@ import * as fuel from './views/fuel.js';
 import * as program from './views/program.js';
 import * as guide from './views/guide.js';
 import * as trainlog from './views/trainlog.js';
+import * as growView from './views/grow.js';
+import { routeTick } from './grow.js';
 
-const VIEWS = { today, food, recipe, log, train, workout, progress, coach, settings, setup, health, plan, session, fuel, program, guide, trainlog };
+const VIEWS = { today, food, recipe, log, train, workout, progress, coach, settings, setup, health, plan, session, fuel, program, guide, trainlog, grow: growView };
 const app = document.getElementById('app');
 
 let current = null;
@@ -154,10 +156,14 @@ window.addEventListener('unhandledrejection', (e) => console.warn('Unhandled', e
 load();
 setLang(S().prefs.lang);
 applyTheme();
+// Min vei: move the daily goal to today's step of the route.
+let stepUp = null;
+try { stepUp = routeTick(); } catch (e) { console.warn(e); }
 if (!location.hash) history.replaceState(null, '', '#/today');
 nav.stack = [location.hash];
 render();
 initUpdates();
+if (stepUp) setTimeout(() => toast(tr(`New step on your route: ${stepUp.kcal} kcal a day. Small steps, you've got this.`, `Nytt trinn på ruten din: ${stepUp.kcal} kcal om dagen. Små steg, du klarer det.`), 3400), 900);
 // Tell him quietly when the app updated itself.
 try {
   const v = localStorage.getItem('vektplan.updatedTo');

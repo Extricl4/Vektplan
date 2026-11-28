@@ -1,9 +1,15 @@
 {
-  "version": "1.8.1",
+  "version": "1.9.0",
   "date": "2026-11-28",
-  "notes": "Updates now install by themselves when you open the app.",
-  "notes_nb": "Oppdateringer installeres nå av seg selv når du åpner appen.",
+  "notes": "Trening rebuilt to be much simpler: today's workout and one Start button, the week as dots, quick 'something else' sessions, everything else under More. Workout: how-to on screen, tap Done, rest and next exercise come by themselves. New: My route, with calories, protein, a step-by-step plan and what to expect.",
+  "notes_nb": "Trening er bygget om og er mye enklere: dagens økt og én Start-knapp, uka som prikker, raske «noe annet»-økter, resten under Mer. Økta: slik gjør du det rett på skjermen, trykk Ferdig, pause og neste øvelse kommer av seg selv. Nytt: Min vei, med kalorier, protein, en plan steg for steg og hva du kan forvente.",
   "history": [
+    {
+      "version": "1.8.1",
+      "date": "2026-11-28",
+      "notes": "Updates now install by themselves when you open the app.",
+      "notes_nb": "Oppdateringer installeres nå av seg selv når du åpner appen."
+    },
     {
       "version": "1.8.0",
       "date": "2026-11-27",
