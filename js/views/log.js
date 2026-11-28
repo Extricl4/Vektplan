@@ -123,7 +123,7 @@ function foodRow(f) {
 function results() {
   const q = norm(st.q.trim());
   if (!q) return `<p class="tiny muted" style="margin-top:2px">${esc(L(SOURCE))}</p>`;
-  const foods = searchFoods(st.q, 16);
+  const foods = searchFoods(st.q, 30);
   return `${foods.length ? `<div class="list">${foods.map(foodRow).join('')}</div>` : ''}
     <button class="item" data-act="newFood" style="border:1px dashed var(--line);border-radius:16px;margin-top:6px">${icon('plus', 18)}<span class="grow">${tr('Not here? Add', 'Finner du det ikke? Legg til')} <b>«${esc(st.q.trim())}»</b></span></button>`;
 }

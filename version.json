@@ -1,9 +1,15 @@
 {
-  "version": "1.9.3",
+  "version": "1.10.0",
   "date": "2026-11-28",
-  "notes": "Train: pick the muscles you want (chest, back, shoulders, biceps, triceps, core, legs, glutes, or several at once) and see the exercises, how much to do and how before you start. Walk tile and the protein-after block are gone. Food log: only the search bar.",
-  "notes_nb": "Trening: velg musklene du vil trene (bryst, rygg, skuldre, biceps, triceps, kjerne, bein, sete, eller flere samtidig) og se øvelsene, hvor mye du skal gjøre og hvordan før du starter. Gåtur-flisen og protein-etterpå-boksen er borte. Matlogg: bare søkefeltet.",
+  "notes": "About 1,900 more foods in the food search, everything from Matvaretabellen 2026 (Mattilsynet): cakes, cookies, buns, sweets, dishes, drinks, fish, game and more, with real calories, protein, fat, carbs and portion sizes. Smarter search for Norwegian words.",
+  "notes_nb": "Rundt 1 900 flere matvarer i matsøket, alt fra Matvaretabellen 2026 (Mattilsynet): kaker, kjeks, boller, godteri, retter, drikke, fisk, vilt og mer, med ekte kalorier, protein, fett, karbo og porsjoner. Smartere søk på norske ord.",
   "history": [
+    {
+      "version": "1.9.3",
+      "date": "2026-11-28",
+      "notes": "Train: pick the muscles you want (chest, back, shoulders, biceps, triceps, core, legs, glutes, or several at once) and see the exercises, how much to do and how before you start. Walk tile and the protein-after block are gone. Food log: only the search bar.",
+      "notes_nb": "Trening: velg musklene du vil trene (bryst, rygg, skuldre, biceps, triceps, kjerne, bein, sete, eller flere samtidig) og se øvelsene, hvor mye du skal gjøre og hvordan før du starter. Gåtur-flisen og protein-etterpå-boksen er borte. Matlogg: bare søkefeltet."
+    },
     {
       "version": "1.9.2",
       "date": "2026-11-28",

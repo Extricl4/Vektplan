@@ -7,13 +7,21 @@ import { FOODS } from './data/foods.js';
 import { AMOUNTS, UNIT_NAMES, LIQUID, LOW_MAX, LADDER } from './data/amounts.js';
 import { FOOD_MACROS, RECIPE_MACROS } from './data/macros.js';
 import { NUTRITION, BASE_FOODS, CATEGORY_OF } from './data/foodbase.js';
+import { TABLE, WHY, WHY_TAGS } from './data/foodtable.js';
 import { openSheet, closeSheet, icon, fodmapBadge } from './ui.js';
 import { esc, uid } from './util.js';
 
 // Base foods from Matvaretabellen, shaped like the others. Built once.
 const BASE = BASE_FOODS.map((b) => ({ ...b, base: true, p: { en: '', nb: '' }, kcal: NUTRITION[b.id]?.[1] || 0, tags: b.tags || [] }));
 const OLD = FOODS.map((f) => ({ ...f, cat: CATEGORY_OF[f.id] || 'other' }));
-export const allFoods = () => [...(S().custom || []), ...OLD, ...BASE];
+// The rest of Matvaretabellen (about 1900 foods), ids "mvt-<Matvaretabellen id>". Nutrition per 100 g in TNUT.
+const TNUT = new Map();
+const TBL = TABLE.map(([mvt, nb, en, cat, f, why, nu, u, d, liquid, syn]) => {
+  const id = `mvt-${mvt}`;
+  TNUT.set(id, nu);
+  return { id, n: { en, nb }, syn: syn || '', cat, f, why: why ? WHY[why] : null, tags: WHY_TAGS[why] || [], u, d, liquid: !!liquid, base: true, table: true, p: { en: '', nb: '' }, kcal: nu[0] };
+});
+export const allFoods = () => [...(S().custom || []), ...OLD, ...BASE, ...TBL];
 let index = null;
 let indexFor = null;
 export const foodById = (id) => {
@@ -25,7 +33,12 @@ export const foodById = (id) => {
 };
 export const foodsIn = (cat) => allFoods().filter((f) => !f.custom && f.cat === cat).sort((a, b) => L(a.n).localeCompare(L(b.n), getLang() === 'nb' ? 'nb' : 'en'));
 // Nutrition per gram from Matvaretabellen, if we have it: { k, m: [p, f, c] }
-const perGram = (id) => { const x = NUTRITION[id]; return x ? { k: x[1] / 100, m: [x[2] / 100, x[3] / 100, x[4] / 100] } : null; };
+const perGram = (id) => {
+  const x = NUTRITION[id];
+  if (x) return { k: x[1] / 100, m: [x[2] / 100, x[3] / 100, x[4] / 100] };
+  const t = TNUT.get(id);
+  return t ? { k: t[0] / 100, m: [t[1] / 100, t[2] / 100, t[3] / 100] } : null;
+};
 
 // Macros [protein, fat, carbs] scaled by a factor, or null when unknown.
 const scaleM = (m, x) => (m ? m.map((v) => v * x) : null);
@@ -285,31 +298,53 @@ export function newFoodSheet(prefill = '', onCreated) {
 // Search foods by name: whole-word and start-of-word matches first.
 // The everyday, stomach-friendly pick for common words (so "brød" finds spelt bread before burgers).
 const PREFERRED = {
-  brod: 'spelt-bread', bread: 'spelt-bread', skive: 'spelt-bread', ost: 'cheese', cheese: 'cheese', melk: 'lf-milk', milk: 'lf-milk',
+  sjokolade: 'dark-choc', chocolate: 'dark-choc', brod: 'spelt-bread', bread: 'spelt-bread', skive: 'spelt-bread', ost: 'cheese', cheese: 'cheese', melk: 'lf-milk', milk: 'lf-milk',
   ris: 'rice', rice: 'rice', egg: 'egg', eggs: 'egg', potet: 'potatoes', poteter: 'potatoes', potato: 'potatoes', kylling: 'chicken-breast',
   chicken: 'chicken-breast', laks: 'salmon', salmon: 'salmon', banan: 'banana-firm', banana: 'banana-firm', yoghurt: 'lf-yogurt',
   yogurt: 'lf-yogurt', smor: 'butter', butter: 'butter', pasta: 'pasta-raw', havre: 'oats', oats: 'oats', gryn: 'oats', protein: 'whey', whey: 'whey',
   beef: 'beef-raw', biff: 'beef-raw', storfe: 'beef-raw', kjott: 'beef-raw', kjottdeig: 'mince-raw', mince: 'mince-raw', karbonade: 'mince-lean-raw', svin: 'pork-tenderloin-raw', pork: 'pork-tenderloin-raw', kalkun: 'turkey-breast-raw', turkey: 'turkey-breast-raw', torsk: 'cod-raw', cod: 'cod-raw', skyr: 'skyr', kvarg: 'quark',
 };
 
+const normS = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ø/g, 'o').replace(/æ/g, 'ae');
+// Normalised names for search, built once per food.
+const keys = new WeakMap();
+function keyOf(f) {
+  let k = keys.get(f);
+  if (!k) {
+    k = [f.n.en, f.n.nb, f.syn].map((x, i) => (x ? { t: normS(x), syn: i === 2 } : null)).filter(Boolean).map((o) => ({ ...o, w: o.t.split(/[^a-z0-9]+/).filter(Boolean) }));
+    keys.set(f, k);
+  }
+  return k;
+}
+
 export function searchFoods(q, max = 12) {
-  const n = String(q || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ø/g, 'o').replace(/æ/g, 'ae').trim();
+  const n = normS(q).trim().replace(/\s+/g, ' ');
   if (!n) return [];
-  const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ø/g, 'o').replace(/æ/g, 'ae');
+  const toks = n.split(' ').filter((t) => t.length);
   const scored = [];
   for (const f of allFoods()) {
-    const names = [norm(f.n.en), norm(f.n.nb)];
     let score = 0;
-    for (const name of names) {
-      if (name === n) score = Math.max(score, 100);
-      else if (name.startsWith(n)) score = Math.max(score, 80);
-      else if (name.split(/[^a-z0-9]+/).some((w) => w.startsWith(n))) score = Math.max(score, 60);
-      else if (n.length >= 3 && name.includes(n)) score = Math.max(score, 30);
+    for (const { t, w, syn } of keyOf(f)) {
+      let x = 0;
+      if (t === n) x = 100;
+      else if (toks.length === 1 && w[0] === n) x = 90; // "Brød, grovt"
+      else if (toks.length === 1 && w.includes(n)) x = 75; // "Mor Monsen, kake"
+      else if (toks.length === 1 && n.length >= 4 && w.some((y) => y.endsWith(n))) x = 72; // Norwegian compounds: "sjokoladekake", "lettmelk"
+      else if (t.startsWith(n)) x = 70;
+      else if (toks.length === 1 && w.some((y) => y.startsWith(n))) x = 60;
+      else if (toks.length > 1 && toks.every((tk) => w.some((y) => y.startsWith(tk)))) x = w[0].startsWith(toks[0]) ? 70 : 55;
+      else if (n.length >= 3 && t.includes(n)) x = 30;
+      else if (toks.length > 1 && toks.every((tk) => tk.length >= 2 && t.includes(tk))) x = 25;
+      // Matvaretabellen's synonyms are broad ("kake", "kjøtt"): they help find things, but names win.
+      score = Math.max(score, syn ? Math.min(x, 40) : x);
     }
+    const pref = n.length >= 3 && !f.table && Object.entries(PREFERRED).some(([k, id]) => id === f.id && k.startsWith(n));
+    if (!score && !pref) continue;
     if (f.custom) score += 5;
-    if (score && f.f === 'high') score -= 8;
-    if (n.length >= 3 && Object.entries(PREFERRED).some(([k, id]) => id === f.id && k.startsWith(n))) score = Math.max(score, 30) + 50;
-    if (score) scored.push([score - f.n.en.length / 100, f]);
+    else if (!f.table) score += 8; // the hand-picked everyday foods first
+    if (f.f === 'high') score -= 8;
+    if (pref) score = Math.max(score, 30) + 65;
+    scored.push([score - f.n.nb.length / 100, f]);
   }
   return scored.sort((a, b) => b[0] - a[0]).slice(0, max).map(([, f]) => f);
 }

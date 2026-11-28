@@ -1,7 +1,7 @@
 /* Vektplan service worker.
    Keeps the app working offline and controls updates.
    VERSION and ASSETS are rewritten by tools/bump.py — don't edit them by hand. */
-const VERSION = '1.9.3';
+const VERSION = '1.10.0';
 const CACHE = 'vektplan-' + VERSION;
 const ASSETS = [
   './',
@@ -15,6 +15,7 @@ const ASSETS = [
   './js/data/exercises.js',
   './js/data/foodbase.js',
   './js/data/foods.js',
+  './js/data/foodtable.js',
   './js/data/howto.js',
   './js/data/macros.js',
   './js/data/programs.js',

@@ -26,6 +26,18 @@ export const UNIT_NAMES = {
   clove: { en: ['clove', 'cloves'], nb: ['fedd', 'fedd'] },
   bottle: { en: ['bottle', 'bottles'], nb: ['flaske', 'flasker'] },
   portion: { en: ['portion', 'portions'], nb: ['porsjon', 'porsjoner'] },
+  fillet: { en: ['fillet', 'fillets'], nb: ['filet', 'fileter'] },
+  topping: { en: ['slice of bread', 'slices of bread'], nb: ['brødskive', 'brødskiver'] },
+  carton: { en: ['carton', 'cartons'], nb: ['kartong', 'kartonger'] },
+  bar: { en: ['bar', 'bars'], nb: ['plate', 'plater'] },
+  pack: { en: ['pack', 'packs'], nb: ['pakke', 'pakker'] },
+  bag: { en: ['bag', 'bags'], nb: ['pose', 'poser'] },
+  floret: { en: ['floret', 'florets'], nb: ['bukett', 'buketter'] },
+  leaf: { en: ['leaf', 'leaves'], nb: ['blad', 'blad'] },
+  stalk: { en: ['stalk', 'stalks'], nb: ['stilk', 'stilker'] },
+  wedge: { en: ['wedge', 'wedges'], nb: ['båt', 'båter'] },
+  ring: { en: ['ring', 'rings'], nb: ['ring', 'ringer'] },
+  cube: { en: ['cube', 'cubes'], nb: ['terning', 'terninger'] },
 };
 
 export const LIQUID = new Set(['lf-milk', 'lf-milk-light', 'milk', 'coffee', 'latte', 'tea', 'ginger-tea', 'oj', 'apple-juice', 'soda', 'soda-zero', 'energy']);
