@@ -2,7 +2,6 @@
 // Or type it ("150 g beef, 50 g rice") or snap a photo. Nothing is saved as a template: you type what you ate.
 import { S, peekDay } from '../store.js';
 import { logItems } from '../nutrition.js';
-import { RECIPES, recipeById } from '../data/recipes.js';
 import { BOOSTS } from '../data/amounts.js';
 import { SOURCE } from '../data/foodbase.js';
 import { tr, L, n0, shortDate } from '../i18n.js';
@@ -12,7 +11,7 @@ import { hasAI, estimateMeal } from '../ai.js';
 import { esc, dayKey, addDays, norm, readFileAsDataURL, shrinkImage, parseKey, nowMinutes } from '../util.js';
 import { nav } from '../nav.js';
 import {
-  foodById, foodItem, recipeItem, freeItem, restoreItem, itemKcal, itemFodmap, itemMacros, macroLine, unitName, amountText,
+  foodById, foodItem, freeItem, restoreItem, itemKcal, itemFodmap, itemMacros, macroLine, unitName, amountText,
   newFoodSheet, searchFoods, foodsIn, stepAmount, snap,
 } from '../amount.js';
 import { macroBar } from './charts.js';
@@ -154,9 +153,7 @@ function results() {
       <p class="tiny muted" style="margin-top:4px">${esc(L(SOURCE))}</p>`;
   }
   const foods = searchFoods(st.q, 16);
-  const recipes = RECIPES.filter((r) => norm(r.name.en).includes(q) || norm(r.name.nb).includes(q)).slice(0, 4);
   return `${foods.length ? `<div class="list">${foods.map(foodRow).join('')}</div>` : ''}
-    ${recipes.length ? `<p class="label">${tr('Recipes', 'Oppskrifter')}</p><div class="list">${recipes.map((r) => `<button class="item" data-act="addRecipe" data-id="${r.id}"><span class="grow"><span class="t" style="display:block;font-weight:500">${esc(L(r.name))}</span><span class="s">${tr('1 portion', '1 porsjon')}${S().prefs.calm ? '' : ` · ${n0(r.kcal)} kcal`}</span></span>${icon('plus', 20, 'style="color:var(--accent)"')}</button>`).join('')}</div>` : ''}
     <button class="item" data-act="newFood" style="border:1px dashed var(--line);border-radius:16px;margin-top:6px">${icon('plus', 18)}<span class="grow">${tr('Not here? Add', 'Finner du det ikke? Legg til')} <b>«${esc(st.q.trim())}»</b></span></button>`;
 }
 
@@ -376,7 +373,6 @@ function localParse(text) {
     let f = words.length === 1 && ALIAS[words[0]] ? foodById(ALIAS[words[0]]) : null;
     if (!f) f = searchFoods(phrase, 1)[0] || null;
     if (!f && words.length > 1) for (const w of words) { f = (ALIAS[w] && foodById(ALIAS[w])) || (w.length >= 4 ? searchFoods(w, 1)[0] : null); if (f) break; }
-    const r = !f ? RECIPES.find((x) => [x.name.en, x.name.nb].some((n) => norm(n).includes(phrase))) : null;
     if (f && unit === 'g' && qty != null) {
       // "50 g rice" is almost always dry rice; "150 g chicken" is usually weighed raw before cooking.
       const twin = (qty <= 100 && DRY_TWIN[f.id]) || RAW_FIRST[f.id];
@@ -391,7 +387,7 @@ function localParse(text) {
         it.amount = ['piece', 'slice', 'glass', 'cup', 'can', 'tub', 'bowl', 'scoop', 'square', 'clove', 'bottle', 'mscoop', 'handful'].includes(base.u) ? qty : it.amount * qty;
       }
       found.push(it);
-    } else if (r) found.push(recipeItem(r, qty || 1));
+    }
     else {
       // Keep the name, drop the amount ("en neve rosiner" → "rosiner").
       const toks = raw.split(/\s+/);
@@ -446,7 +442,6 @@ export const actions = {
   q: (el) => { st.q = el.value; refreshResults(); },
   cat: (el) => { st.cat = st.cat === el.dataset.v ? null : el.dataset.v; refreshResults(); },
   add: (el) => { const f = foodById(el.dataset.id); if (f) addItem(foodItem(f)); },
-  addRecipe: (el) => { const r = recipeById(el.dataset.id); if (r) addItem(recipeItem(r)); },
   newFood: () => newFoodSheet(st.q.trim(), (food) => addItem(foodItem(food))),
   newFoodFor: (el) => {
     const i = Number(el.dataset.i);

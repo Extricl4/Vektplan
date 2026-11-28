@@ -1,27 +1,15 @@
 // Food for training: what to eat before and after, and honest notes on supplements.
 // Written for a sensitive, low-FODMAP stomach and for gaining weight. General info, not medical advice.
 import { S } from '../store.js';
-import { tr, L, n0, n1 } from '../i18n.js';
-import { icon, openSheet, closeSheet, plate, fodmapBadge } from '../ui.js';
-import { recipeById } from '../data/recipes.js';
-import { logRecipeSheet } from '../meals.js';
+import { tr } from '../i18n.js';
+import { icon, openSheet, closeSheet, plate } from '../ui.js';
 import { exName, kgFmt, weekProgress, weekStreak } from '../training.js';
 import { quickChips, proteinActions } from './proteinquick.js';
-import { esc, dayKey } from '../util.js';
+import { esc } from '../util.js';
 import { nav } from '../nav.js';
 import { cheer } from '../meals.js';
-import { toast } from '../ui.js';
 
-const BEFORE = ['pb-toast', 'ricecakes-pb', 'overnight-oats', 'yogurt-bowl'];
-const AFTER = ['smoothie', 'eggs-toast', 'tuna-ricecakes', 'yogurt-bowl', 'chicken-pasta', 'salmon-bowl'];
 
-function recipeRow(id, act = 'logR') {
-  const r = recipeById(id);
-  if (!r) return '';
-  const calm = S().prefs.calm;
-  return `<button class="item" data-act="${act}" data-id="${r.id}">${plate(r, 44)}<span class="grow"><span class="t" style="display:block;font-weight:500">${esc(L(r.name))}</span>
-    <span class="s">${r.min} min${calm ? '' : ` · ${n0(r.kcal)} kcal`}</span></span>${icon('plus', 18, 'style="color:var(--accent)"')}</button>`;
-}
 
 
 // Shown after a workout: a calm summary and a few easy things to eat.
@@ -84,8 +72,6 @@ export function render() {
       ${tip('clock', tr('1–2 hours before: a small, easy meal', '1–2 timer før: et lite, lett måltid'), tr('Something with carbs and a little protein. Not too fatty, so it sits well.', 'Noe med karbohydrater og litt protein. Ikke for fett, så ligger det godt.'))}
       ${tip('leaf', tr('Less than an hour before: just a bite', 'Under en time før: bare en bit'), tr('A firm banana, a couple of rice cakes or a few crackers. Training on a completely empty stomach can leave you shaky and queasy.', 'En fast banan, et par riskaker eller noen kjeks. Å trene helt tom for mat kan gjøre deg skjelven og kvalm.'))}
       ${tip('info', tr('Nervous stomach?', 'Urolig mage?'), tr('Small sips of water, eat earlier, and choose foods you know sit well. Your own safe foods count.', 'Små slurker vann, spis tidligere, og velg mat du vet går fint. Din egen trygge mat teller.'))}
-      <p class="label">${tr('Ideas', 'Forslag')}</p>
-      <div class="list">${BEFORE.map((id) => recipeRow(id)).join('')}</div>
     </section>
 
     <div class="section-title"><h2 class="h2">${tr('After', 'Etter')}</h2></div>
@@ -93,8 +79,6 @@ export function render() {
       ${tip('heart', tr('Within a couple of hours: protein + carbs', 'Innen et par timer: protein + karbohydrater'), tr('A normal meal or a snack. No need to rush. The next few hours are what counts.', 'Et vanlig måltid eller et mellommåltid. Ingen hast. Det er de neste timene som teller.'))}
       ${tip('sparkle', tr('Drinking is easier than chewing', 'Drikke er lettere enn å tygge'), tr('When food feels hard after training, a smoothie or a glass of lactose-free milk does the job.', 'Når mat føles tungt etter trening, gjør en smoothie eller et glass laktosefri melk jobben.'))}
       ${tip('flame', tr('Training day = one extra snack', 'Treningsdag = ett ekstra mellommåltid'), tr('Training uses energy your body needs for gaining. Add one small snack on training days.', 'Trening bruker energi kroppen trenger for å gå opp. Legg til ett lite mellommåltid på treningsdager.'))}
-      <p class="label">${tr('Ideas', 'Forslag')}</p>
-      <div class="list">${AFTER.map((id) => recipeRow(id)).join('')}</div>
     </section>
 
     <div class="section-title"><h2 class="h2">${tr('Supplements', 'Kosttilskudd')}</h2></div>
@@ -120,5 +104,4 @@ export function render() {
 
 export const actions = {
   back: () => nav.back('train'),
-  logR: (el) => logRecipeSheet(dayKey(), recipeById(el.dataset.id), null),
 };

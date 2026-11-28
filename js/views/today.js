@@ -1,9 +1,9 @@
 import { S, peekDay, day, mutate, latestWeight } from '../store.js';
-import { dayStatus, totals, streak, plannedActivity, workoutsOn, makeRestGentle } from '../planner.js';
-import { tr, L, n0, n1, greeting, longDate, minutesLeft, kindName } from '../i18n.js';
+import { dayStatus, streak, plannedActivity, makeRestGentle } from '../planner.js';
+import { tr, n0, n1, greeting, longDate, minutesLeft, kindName } from '../i18n.js';
 import { icon, ring, mealsBar, fodmapBadge, sparkline, plate, toast, sheetOpen, tabbar } from '../ui.js';
 import { eatSheet, smallerSheet, skipCurrent, editLogSheet, recipeShort, swapSheet } from '../meals.js';
-import { sortedMeals, mealsFor, kcalLine } from '../mymeals.js';
+import { sortedMeals, mealsFor } from '../mymeals.js';
 import { routeTick } from '../grow.js';
 import { workoutDef, niceName, programReady, planWorkoutsOn, ownWorkoutsOn, weekProgress, weekStreak, nextTraining } from '../training.js';
 import { WORDS } from '../data/words.js';
@@ -15,7 +15,7 @@ import { hasHealth, healthDay, fmtSleepCompact, sleepWindow, latestRestingHR, sy
 import { syncHealth } from './health.js';
 import { shortcutURL, markPending } from '../health.js';
 import { suppsCard, tickSupp, minusSupp, suppsSheet } from './supps.js';
-import { totalsCard, timeline, ideasCard, diaryActions } from './diary.js';
+import { totalsCard, timeline, diaryActions } from './diary.js';
 import { todayLine } from '../encourage.js';
 
 const LEVELS = [
@@ -281,7 +281,6 @@ export function render() {
     ${trainToday()}
     <p class="cheer-line">${esc(todayLine(key))}</p>
     ${timeline(key)}
-    ${ideasCard(key)}
     ${tiles()}
     ${suppsCard(key)}
     ${watchHint()}

@@ -1,9 +1,15 @@
 {
-  "version": "1.9.0",
+  "version": "1.9.1",
   "date": "2026-11-28",
-  "notes": "Trening rebuilt to be much simpler: today's workout and one Start button, the week as dots, quick 'something else' sessions, everything else under More. Workout: how-to on screen, tap Done, rest and next exercise come by themselves. New: My route, with calories, protein, a step-by-step plan and what to expect.",
-  "notes_nb": "Trening er bygget om og er mye enklere: dagens økt og én Start-knapp, uka som prikker, raske «noe annet»-økter, resten under Mer. Økta: slik gjør du det rett på skjermen, trykk Ferdig, pause og neste øvelse kommer av seg selv. Nytt: Min vei, med kalorier, protein, en plan steg for steg og hva du kan forvente.",
+  "notes": "Simpler food: no recipes or ideas, and no quick protein buttons under your daily numbers.",
+  "notes_nb": "Enklere mat: ingen oppskrifter eller ideer, og ingen raske proteinknapper under dagstallene.",
   "history": [
+    {
+      "version": "1.9.0",
+      "date": "2026-11-28",
+      "notes": "Trening rebuilt to be much simpler: today's workout and one Start button, the week as dots, quick 'something else' sessions, everything else under More. Workout: how-to on screen, tap Done, rest and next exercise come by themselves. New: My route, with calories, protein, a step-by-step plan and what to expect.",
+      "notes_nb": "Trening er bygget om og er mye enklere: dagens økt og én Start-knapp, uka som prikker, raske «noe annet»-økter, resten under Mer. Økta: slik gjør du det rett på skjermen, trykk Ferdig, pause og neste øvelse kommer av seg selv. Nytt: Min vei, med kalorier, protein, en plan steg for steg og hva du kan forvente."
+    },
     {
       "version": "1.8.1",
       "date": "2026-11-28",

@@ -59,7 +59,7 @@ export function proteinBlock(t, { key = dayKey(), quick = true } = {}) {
   const pct = goal ? Math.min(100, Math.round((p / goal) * 100)) : 0;
   const line = !goal ? ''
     : p >= goal ? tr('Protein goal reached today. Your muscles have what they need.', 'Proteinmålet er nådd i dag. Musklene har det de trenger.')
-      : p === 0 ? tr('Start small: one tap below is a good first step.', 'Start smått: ett trykk under er et fint første steg.')
+      : p === 0 ? tr('Start small: something little with protein is a good first step.', 'Start smått: noe lite med protein er et fint første steg.')
         : tr(`${left} g to go. Small things add up.`, `${left} g igjen. Små ting teller.`);
   return `<div class="pblock">
     <div class="row between" style="align-items:baseline"><span class="pb-title">${tr('Protein', 'Protein')}</span>

@@ -6,7 +6,7 @@ import { hasAI, coachReply } from '../ai.js';
 import { GENTLE, POOLS, recipeById } from '../data/recipes.js';
 import { tr, L, n0, n1, kindName } from '../i18n.js';
 import { icon, confirmSheet, toast } from '../ui.js';
-import { esc, dayKey, hash } from '../util.js';
+import { esc, hash } from '../util.js';
 import { nav } from '../nav.js';
 
 let busy = false;
@@ -56,7 +56,7 @@ function localReply(intent) {
       return { text: tr('That sounds like something a doctor should look at soon. Please call legevakt on 116 117, or 113 if it feels serious or is getting worse fast.', 'Det høres ut som noe en lege bør se på snart. Ring legevakten på 116 117, eller 113 hvis det føles alvorlig eller blir raskt verre.') };
     case 'nausea':
       return {
-        text: tr("That's rough, I'm sorry. Try something cold and plain in tiny amounts: a few sips of smoothie or a couple of rice crackers. Sit upright, breathe out slowly, and give it 15 minutes. Tap \"Rough\" in the stomach check-in on Today and the ideas there switch to the gentlest ones.", 'Så kjipt, det er leit. Prøv noe kaldt og enkelt i små mengder: noen slurker smoothie eller et par riskjeks. Sitt oppreist, pust rolig ut, og gi det 15 minutter. Trykk «Dårlig» i magesjekken på I dag, så bytter ideene der til de mildeste.'),
+        text: tr("That's rough, I'm sorry. Try something cold and plain in tiny amounts: a few sips of smoothie or a couple of rice crackers. Sit upright, breathe out slowly, and give it 15 minutes.", 'Så kjipt, det er leit. Prøv noe kaldt og enkelt i små mengder: noen slurker smoothie eller et par riskjeks. Sitt oppreist, pust rolig ut, og gi det 15 minutter.'),
         action: null,
       };
     case 'appetite':
@@ -140,7 +140,6 @@ function actionButton(action) {
   if (action === 'gentle') return `<button class="btn small primary" style="align-self:flex-start" data-act="gentle">${icon('leaf', 16)} ${tr('Make today gentle', 'Gjør dagen mild')}</button>`;
   if (action === 'today') return `<a class="btn small secondary" style="align-self:flex-start" href="#/log">${tr('Log what I ate', 'Logg det jeg spiste')}</a>`;
   if (action === 'settings') return `<a class="btn small secondary" style="align-self:flex-start" href="#/settings/ai">${tr('Set up AI', 'Sett opp AI')}</a>`;
-  if (action.startsWith('recipe:')) return `<a class="btn small secondary" style="align-self:flex-start" href="#/recipe/${esc(action.slice(7))}">${tr('Open recipe', 'Åpne oppskrift')}</a>`;
   return '';
 }
 

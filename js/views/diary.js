@@ -1,20 +1,16 @@
 // The food diary: what you ate, when, and how much (calories, protein, fat, carbs),
 // plus ideas on the side. Shared by Today and the Food tab.
 import { S, peekDay, day, mutate } from '../store.js';
-import { tr, L, n0 } from '../i18n.js';
-import { icon, openSheet, closeSheet, toast, plate } from '../ui.js';
+import { tr, n0 } from '../i18n.js';
+import { icon, openSheet, closeSheet, toast } from '../ui.js';
 import { esc, dayKey, clock, parseKey } from '../util.js';
 import { nav } from '../nav.js';
-import { dayTotals, logMac, logItems, proteinGoal, proteinSuggestion } from '../nutrition.js';
-import { ideasFor } from '../ideas.js';
-import { macroBar, legend } from './charts.js';
-import { proteinBlock, quickChips, proteinActions } from './proteinquick.js';
+import { dayTotals, logMac, logItems, proteinSuggestion } from '../nutrition.js';
+import { macroBar } from './charts.js';
+import { proteinBlock, proteinActions } from './proteinquick.js';
 import { routeNow } from '../grow.js';
-import { recipeById } from '../data/recipes.js';
-import { myMealById } from '../mymeals.js';
-import { amountSheet, recipeItem, mealItem, macroLine, amountText, restoreItem } from '../amount.js';
+import { macroLine, amountText, restoreItem } from '../amount.js';
 import { portionButtons, cheer } from '../meals.js';
-import { toggleSupp, suppCheer, suppList } from '../supps.js';
 
 const g = (v) => `${Math.round(v)} g`;
 const bar = (v, goal) => (goal ? `<div class="mbar"><i style="width:${Math.min(100, Math.round((v / goal) * 100))}%"></i></div>` : '');
@@ -28,7 +24,6 @@ export function totalsCard(key = dayKey(), { link = true, quick = false } = {}) 
     return `<section class="card hero-today" aria-label="${tr('Eaten', 'Spist')}">
       <span class="small muted">${isToday ? tr('Today', 'I dag') : ''}</span>
       <p class="h2" style="line-height:1.3">${t.n ? tr(`You have eaten ${t.n} ${t.n === 1 ? 'time' : 'times'}${isToday ? ' today' : ''}.`, `Du har spist ${t.n} ${t.n === 1 ? 'gang' : 'ganger'}${isToday ? ' i dag' : ''}.`) : tr('Nothing logged yet. Something small is a great start.', 'Ingenting logget ennå. Noe lite er en fin start.')}</p>
-      ${quick && isToday ? `<p class="tiny muted" style="margin:2px 0 -2px">${tr('Something small with protein, in one tap:', 'Noe lite med protein, med ett trykk:')}</p>${quickChips({ key })}` : ''}
       ${link && isToday ? `<a class="link-btn small" href="#/food/diary">${tr('See the diary', 'Se dagboka')} →</a>` : ''}</section>`;
   }
   const kGoal = st.profile.goalKcal;
@@ -37,7 +32,7 @@ export function totalsCard(key = dayKey(), { link = true, quick = false } = {}) 
       ${link && isToday ? `<a class="link-btn small" href="#/food/diary">${tr('Diary', 'Dagbok')} →</a>` : ''}</div>
     <p class="kcal num"><b>${n0(t.kcal)}</b> <span>kcal${kGoal ? ` / ${n0(kGoal)}` : ''}</span></p>
     ${bar(t.kcal, kGoal)}
-    ${proteinBlock(t, { key, quick })}
+    ${proteinBlock(t, { key, quick: false })}
     <p class="small muted">${tr('Fat', 'Fett')} <b class="num" style="color:var(--ink)">${g(t.f)}</b> · ${tr('Carbs', 'Karbo')} <b class="num" style="color:var(--ink)">${g(t.c)}</b></p>
     ${t.unknown ? `<p class="tiny muted">${tr(`${t.unknown} ${t.unknown === 1 ? 'entry has' : 'entries have'} no protein info (older or own foods).`, `${t.unknown} ${t.unknown === 1 ? 'oppføring mangler' : 'oppføringer mangler'} proteininfo (eldre eller egne).`)}</p>` : ''}
     ${quick && isToday ? routeLink() : ''}
@@ -77,51 +72,6 @@ export function timeline(key = dayKey(), { empty = true } = {}) {
 }
 
 // Ideas on the side: swipe through, tap to log.
-export function ideasCard(key = dayKey()) {
-  const calm = S().prefs.calm;
-  const { why, items } = ideasFor(key);
-  if (!items.length) return '';
-  return `<section class="ideas" aria-label="${tr('Ideas', 'Ideer')}">
-    <div class="row between" style="padding:0 4px"><h2 class="h3">${tr('Ideas, if you want one', 'Ideer, hvis du vil')}</h2><a class="link-btn small" href="#/food/recipes">${tr('All recipes', 'Alle oppskrifter')}</a></div>
-    ${why ? `<p class="tiny soft" style="padding:0 4px;line-height:1.4">${esc(why)}</p>` : ''}
-    <div class="idea-row hscroll">${items.map((x) => {
-      const r = x.t === 'recipe' ? recipeById(x.id) : null;
-      const pic = r ? plate(r, 44) : `<span class="plate-mini" style="width:44px;height:44px" aria-hidden="true">${icon(x.t === 'shake' ? 'pill' : 'heart', 20)}</span>`;
-      const nums = calm ? '' : [x.kcal ? `${n0(x.kcal)} kcal` : '', x.p != null ? `${Math.round(x.p)} g ${tr('protein', 'protein')}` : ''].filter(Boolean).join(' · ');
-      return `<button class="idea" data-act="idea" data-t="${x.t}" data-id="${esc(x.id)}">${pic}
-        <span class="t">${esc(typeof x.title === 'string' ? x.title : L(x.title))}</span>
-        ${nums ? `<span class="tiny muted num">${nums}</span>` : ''}${x.tag ? `<span class="badge" style="align-self:flex-start">${esc(x.tag)}</span>` : ''}</button>`;
-    }).join('')}</div></section>`;
-}
-
-function logNow(item, key = dayKey()) {
-  logItems(key, [item], { source: item.src === 'recipe' ? 'recipe' : item.src === 'my' ? 'mine' : 'idea' });
-  if (item.myId) mutate((s) => { const m = s.myMeals.find((x) => x.id === item.myId); if (m) { m.used = (m.used || 0) + 1; m.last = Date.now(); } });
-  toast(cheer(key));
-  nav.rerender();
-}
-
-export function ideaTap(el) {
-  const { t, id } = el.dataset;
-  if (t === 'shake') {
-    const r = toggleSupp(suppList().find((x) => x.kind === 'protein')?.id || 'protein');
-    toast(suppCheer(r));
-    nav.rerender();
-    return;
-  }
-  const item = t === 'recipe' ? (recipeById(id) && recipeItem(recipeById(id))) : t === 'my' ? (myMealById(id) && mealItem(myMealById(id))) : null;
-  if (!item) return;
-  amountSheet({
-    item,
-    title: tr('How much did you eat?', 'Hvor mye spiste du?'),
-    add: tr('Log it', 'Logg det'),
-    onDone: (x) => logNow(x),
-    extraHTML: t === 'recipe' ? `<button class="btn secondary" data-act="see">${icon('book', 18)} ${tr('See the recipe', 'Se oppskriften')}</button>` : '',
-    extraActions: { see: () => { closeSheet(true); nav.go(`recipe/${id}`); } },
-  });
-}
-
-// Tap a diary entry: change how much or when, eat it again, or delete it.
 export function entrySheet(key, id) {
   const log = peekDay(key).logs.find((l) => l.id === id);
   if (!log) return;
@@ -189,7 +139,6 @@ export function proteinGoalSheet() {
 
 export const diaryActions = {
   entry: (el) => entrySheet(el.dataset.k || dayKey(), el.dataset.id),
-  idea: (el) => ideaTap(el),
   goalP: () => proteinGoalSheet(),
   ...proteinActions,
 };

@@ -33,7 +33,11 @@ Every tab screen must end with `${tabbar('<tab>')}` after its `.screen`.
   `js/amount.js` turns them into items `{ src, fid, name, units, amount, unit }` with `itemKcal`, `itemFodmap`
   (portions above Monash low-FODMAP limits become "moderate"), `amountSheet()` and `packItem()`/`restoreItem()` for saving.
 - There is no meal plan in the UI any more (he asked for that): food is a diary. He logs what he ate, how much and when;
-  Today and Food → Diary show calories, protein, fat and carbs, a timeline, and ideas on the side (`js/ideas.js`, never orders).
+  Today and Food (now just the diary, no tabs) show calories, protein, fat and carbs and a timeline.
+  1.9.1: he asked to REMOVE recipes and ideas: no recipe tab, no ideas card, no recipes in food search or typed meals,
+  no recipe lists in Food and training, no recipe links from the coach. `js/data/recipes.js`, `js/views/recipe.js` and
+  `js/ideas.js` still exist (coach answers, old logs) but nothing links to them. Don't bring them back.
+  Also no one-tap protein buttons on the eating card (he asked); they stay only after a workout.
   Macros: `js/data/macros.js` ([protein, fat, carbs] per food portion / recipe serving); logs store `mac` for one portion,
   `portion` scales it; `js/nutrition.js` has `logMac`, `dayTotals`, `logItems` (the one way to save a log). Old logs without
   macros count as "unknown". `profile.goalProtein` is optional and only set by him (suggestion: 1.6 g/kg).
